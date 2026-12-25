@@ -4,7 +4,7 @@
 #   OPENHAL_GPU      ohal's openhal-gpu, built here from the commit below
 #   MVULKAN_DIRECT   the pictures of tests/scenes by lavapipe itself (tools/direct)
 set -euo pipefail
-ohal=0000000000000000000000000000000000000000
+ohal=72f555fff7f0c750f46bf1e4ae4342c7faa2e775
 root=$PWD; work=${RUNNER_TEMP:-$PWD/target}/card; mkdir -p "$work"
 for attempt in 1 2 3 4 5; do
   if xlings install -y mesa-lavapipe; then break; fi
