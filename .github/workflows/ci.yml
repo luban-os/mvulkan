@@ -111,6 +111,7 @@ jobs:
         with: { name: images, path: out }
       - run: bash tools/ci/tools.sh mcpp mtest okrun
       - run: bash tools/ci/card.sh
+      - run: mcpp test --workspace --no-run
       - name: Natively
         run: |
           set -o pipefail

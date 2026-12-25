@@ -7,7 +7,7 @@ A part of [Luban OS](https://github.com/luban-os/luban), and of use without it. 
 [openkal](https://github.com/openkal-org/openkal) and [openhal](https://github.com/openlifa/openhal): one image runs on
 Linux, macOS and Windows.
 
-> **Status: in development.** Vulkan 1.4 without a window. What a card draws by it is to the byte what it draws by its own
+> **Status: in development.** Vulkan 1.4, with pictures shown in a window the program gives. What a card draws by it is to the byte what it draws by its own
 > driver: an NVIDIA card and Mesa's software driver, for a program and for an ok image ([tests/scenes](tests/scenes)). In
 > a sample of 75,769 of Khronos' conformance tests, whatever passes by the driver itself passes by mvulkan, or asks for an
 > extension it does not have ([tools/conformance](tools/conformance)).

@@ -133,6 +133,15 @@ private:
 };
 
 struct Subpass { bool color, depth; };
+
+// Extensions that are this driver's alone, which the provider does not know (luban.mvulkan.windows).
+inline constexpr venus::Extension kOwnExtensions[]{
+    {VK_KHR_SURFACE_EXTENSION_NAME, 1, VK_KHR_SURFACE_SPEC_VERSION, 0, true},
+    {VK_KHR_SWAPCHAIN_EXTENSION_NAME, 2, VK_KHR_SWAPCHAIN_SPEC_VERSION, 0, false},
+    {VK_KHR_INCREMENTAL_PRESENT_EXTENSION_NAME, 85, VK_KHR_INCREMENTAL_PRESENT_SPEC_VERSION, 0, false},    // what has changed, which is not looked at
+    {VK_KHR_GET_SURFACE_CAPABILITIES_2_EXTENSION_NAME, 120, VK_KHR_GET_SURFACE_CAPABILITIES_2_SPEC_VERSION, 0, true},
+    {VK_EXT_HEADLESS_SURFACE_EXTENSION_NAME, 257, VK_EXT_HEADLESS_SURFACE_SPEC_VERSION, 0, true},
+};
 using Command_buffers = std::vector<std::unique_ptr<Command_buffer>>;
 
 struct Device : Object {
@@ -146,6 +155,7 @@ struct Device : Object {
     Recordings                          recordings;
     Kept<std::uint32_t>                 queries;        // how many values a query of each pool has
     Kept<std::vector<Subpass>>          passes;         // which attachments each subpass of a render pass has
+    Kept<std::vector<VkDeviceMemory>>   swapchains;     // the memory of each one's pictures
 };
 
 template <class H> std::uint64_t bits_of(H handle) {
@@ -171,6 +181,8 @@ struct Ids {
         if constexpr (venus::Object<T>::dispatchable) return of(handle).number;
         else return bits_of(handle);
     }
+    // Nothing is presented on the other side: an image that is to be is like any other there.
+    template <std::same_as<VkImageLayout> T> T meant(T layout) const { return layout == VK_IMAGE_LAYOUT_PRESENT_SRC_KHR ? VK_IMAGE_LAYOUT_GENERAL : layout; }
 };
 
 }  // namespace luban::mvulkan

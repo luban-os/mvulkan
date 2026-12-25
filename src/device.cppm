@@ -31,17 +31,27 @@ namespace luban::mvulkan {
 void carry(command::vkCreateDevice& c) {
     auto& card = of(c.physicalDevice);
     auto  made = std::make_unique<Device>();
+    std::vector<const char*> names;
     for (const std::string_view name : std::span(c.pCreateInfo->ppEnabledExtensionNames, c.pCreateInfo->enabledExtensionCount)) {
         if (std::ranges::none_of(card.extensions, [&](const auto& e) { return name == e.extensionName; }))
             return void(c.ret = VK_ERROR_EXTENSION_NOT_PRESENT);
-        made->extensions.push_back(std::ranges::find_if(venus::kExtensions, [&](const auto& e) { return name == e.name; })->number);
+        const auto is = [&](const venus::Extension& e) { return name == e.name; };
+        // What is this driver's alone the provider is not asked for.
+        if (const auto own = std::ranges::find_if(kOwnExtensions, is); own != std::ranges::end(kOwnExtensions)) {
+            made->extensions.push_back(own->number);
+            continue;
+        }
+        made->extensions.push_back(std::ranges::find_if(venus::kExtensions, is)->number);
+        names.push_back(name.data());
     }
     made->session = card.session;
     made->number  = next_number();
     made->card    = &card;
     auto handle   = reinterpret_cast<VkDevice>(made.get());
     auto info     = *c.pCreateInfo;
-    info.enabledLayerCount = 0;    // devices have had none since Vulkan 1.0.13
+    info.enabledLayerCount       = 0;    // devices have had none since Vulkan 1.0.13
+    info.enabledExtensionCount   = static_cast<std::uint32_t>(names.size());
+    info.ppEnabledExtensionNames = names.data();
     // A group is one card, the one the device is made of; Khronos' loader leaves handles of its own there.
     const Without<VkDeviceCreateInfo> alone(info.pNext, VK_STRUCTURE_TYPE_DEVICE_GROUP_DEVICE_CREATE_INFO);
     info.pNext = alone.next();

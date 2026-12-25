@@ -1,26 +1,31 @@
 """Khronos' conformance tests by a card's own driver and by mvulkan over it: a sample, and what passes by the one and not by the other.
 
-    python3 conformance.py <directory of deqp-vk> <vk-default of the mustpass lists> [--of 100] [--seed 1] [--jobs 4]
+    python3 conformance.py <directory of deqp-vk> <vk-default of the mustpass lists> [--of 100] [--seed 1] [--jobs 4] [--only <expression>]
 
 VK_DRIVER_FILES names the card's driver and OPENHAL_GPU the provider, as for the tests; MVULKAN_ICD is the manifest tools/icd.sh
 writes. One case of every `--of` is taken from each list. The answer is 1 where a case passes directly and neither passes nor
-is said to be unsupported by mvulkan.
+is said to be unsupported by mvulkan. `--only` takes every case the expression is found in.
 """
 import argparse, collections, concurrent.futures, os, pathlib, random, re, subprocess, sys, tempfile
 
-# Windows, video, and what the format of the commands has no name for (docs/architecture.md, Limits).
-LEFT = ("wsi", "video", "drm-format", "tensor", "data-graph", "dgc", "ray-", "cooperative-vector", "shader-object")
+# Video, and what the format of the commands has no name for (docs/architecture.md, Limits).
+LEFT = ("video", "drm-format", "tensor", "data-graph", "dgc", "ray-", "cooperative-vector", "shader-object")
 CASE, RESULT = re.compile(r"^Test case '(.*)'\.\.$"), re.compile(r"^  (\w+) \((.*)\)$")
 GOOD = ("Pass", "QualityWarning", "CompatibilityWarning")
 PIECE, PATIENCE = 40, 600
 
 
-def sample(lists, of, seed):
+def there(case):
+    """Of the windows only one that is of no system; and nothing of an extension the format has no name for."""
+    return "shader_object" not in case and (".wsi." not in case or ".wsi.headless." in case)
+
+
+def sample(lists, of, seed, only):
     chance, picked = random.Random(seed), set()
     for path in sorted(lists.rglob("*.txt")):
         if not str(path.relative_to(lists)).startswith(LEFT):
-            cases = [c for c in path.read_text().split() if "shader_object" not in c]
-            picked.update(chance.sample(cases, min(len(cases), max(20, len(cases) // of))))
+            cases = [c for c in path.read_text().split() if there(c) and (not only or re.search(only, c))]
+            picked.update(cases if only else chance.sample(cases, min(len(cases), max(20, len(cases) // of))))
     return sorted(picked)
 
 
@@ -69,10 +74,11 @@ def main():
     ask.add_argument("--of", type=int, default=100)
     ask.add_argument("--seed", type=int, default=1)
     ask.add_argument("--jobs", type=int, default=os.cpu_count())
+    ask.add_argument("--only")
     asked = ask.parse_args()
     tests, driver = asked.tests.resolve(), os.environ["VK_DRIVER_FILES"]
-    cases = sample(asked.lists, asked.of, asked.seed)
-    print(f"{len(cases)} cases, one of {asked.of} of each list, seed {asked.seed}", flush=True)
+    cases = sample(asked.lists, asked.of, asked.seed, asked.only)
+    print(f"{len(cases)} cases, " + (f"those with {asked.only}" if asked.only else f"one of {asked.of} of each list, seed {asked.seed}"), flush=True)
     direct = carried_out("directly  ", tests, dict(os.environ), cases, asked.jobs)
     beside = dict(os.environ, VK_DRIVER_FILES=os.environ["MVULKAN_ICD"], OPENHAL_GPU_DRIVER_FILES=driver, MVULKAN_LOG="1")
     by_us = carried_out("by mvulkan", tests, beside, cases, asked.jobs)

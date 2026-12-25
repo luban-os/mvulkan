@@ -29,6 +29,7 @@ program calls is written down here, and carried out where the card's own driver 
   your program ── vkGetInstanceProcAddr, or `import vulkan;`
         │
   luban.mvulkan            a function for each command, by its name, version and extension
+        ├── windows        surfaces and swapchains, which are this side's alone: images, and a copy of each that is shown
         ├── instance · device · memory · recording · descriptors · pipelines     what is not carried as it is
         ├── call           recorded, sent and left, or sent and waited for
         ├── ring           the writer's end of a ring; replies
@@ -40,7 +41,7 @@ program calls is written down here, and carried out where the card's own driver 
 
 A function of Vulkan is not written by hand. Its command is a struct with the parameters as members (`luban.venus.commands`),
 the function is made of the struct, and one of three pieces of code carries it. The modules named above hold the commands of
-which that is not enough: about sixty of 285.
+which that is not enough: about sixty of 289.
 
 ## How it goes
 
@@ -52,6 +53,9 @@ A frame of an image that draws:
 3. `vkWaitForFences` takes a ring of its own, has it wait until the first ring has come so far, and writes the call there with
    a place for the reply. The thread looks at the ring's head for some microseconds, then asks to be told and sleeps.
 4. The pixels are in the memory the program mapped: the card wrote them there, and nobody copied them.
+
+With a window, `vkQueuePresentKHR` submits a copy of the picture into such memory and comes back; a thread waits for it and
+gives the pixels to the window, which says by returning when it wants the next.
 
 ## Decisions
 
@@ -66,7 +70,9 @@ A frame of an image that draws:
 
 ## Limits
 
-- Pictures are not shown in a window yet: a program reads them back, or shows them by another way.
+- A window is what the program gives (`luban::mvulkan::Window`), and each picture is copied to it once, from memory the card
+  wrote. The surfaces of a system (`VK_KHR_xlib_surface` and its like) are not there, and pictures are shown in the order they
+  came (`FIFO`).
 - Extensions are those Mesa's format has names for. Ray tracing, shader objects, several draws in one call and descriptor
   buffers are not among them, and a program is told so.
 - Copies between an image and a program's memory without a buffer (`hostImageCopy`), and sharing with another program outside

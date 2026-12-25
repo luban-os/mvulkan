@@ -6,6 +6,7 @@ module;
 export module luban.mvulkan;
 
 import std;
+export import luban.mvulkan.windows;
 
 export namespace luban::mvulkan {
 
@@ -99,6 +100,7 @@ Function named(std::string_view name, auto given) {
 VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL get_instance_proc_addr(VkInstance instance, const char* name) {
     if (std::strcmp(name, "vkGetInstanceProcAddr") == 0) return as_any(&get_instance_proc_addr);
     if (instance && std::strcmp(name, "vkGetDeviceProcAddr") == 0) return as_any(&get_device_proc_addr);
+    if (const auto shows = windows_function(name); instance && shows.at) return shows.at;
     const auto found = named(name, [](const venus::Name&) { return true; });
     return instance || found.level == venus::Level::none ? found.at : nullptr;
 }
@@ -108,6 +110,8 @@ VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL get_device_proc_addr(VkDevice device, c
     // By the version the program asked for, and the extensions it enabled.
     const auto& of_device = of(device);
     const auto  minor     = VK_API_VERSION_MINOR(of_device.card->instance->version);
+    if (const auto shows = windows_function(name); shows.at)
+        return shows.level == venus::Level::device && std::ranges::contains(of_device.extensions, shows.extension) ? shows.at : nullptr;
     const auto  found     = named(name, [&](const venus::Name& n) {
         return n.core ? n.core - 1 <= minor : std::ranges::contains(of_device.extensions, n.extension) || std::ranges::contains(of_device.card->instance->extensions, n.extension);
     });

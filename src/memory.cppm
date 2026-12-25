@@ -76,7 +76,22 @@ void bind(C& c) {
 }  // namespace
 
 void carry(command::vkBindBufferMemory2& c) { bind(c); }
-void carry(command::vkBindImageMemory2& c) { bind(c); }
+void carry(command::vkBindImageMemory2& c) {
+    // An image made over a picture of a swapchain lies in that one's memory.
+    std::vector infos(c.pBindInfos, c.pBindInfos + c.bindInfoCount);
+    for (auto& one : infos)
+        for (auto* at = static_cast<const VkBaseInStructure*>(one.pNext); at; at = at->pNext) {
+            if (at->sType != VK_STRUCTURE_TYPE_BIND_IMAGE_MEMORY_SWAPCHAIN_INFO_KHR) continue;
+            const auto& over = *reinterpret_cast<const VkBindImageMemorySwapchainInfoKHR*>(at);
+            of(c.device).swapchains.with(bits_of(over.swapchain), [&](const auto* pictures) {
+                if (pictures) one.memory = (*pictures)[over.imageIndex];
+            });
+        }
+    auto asked       = c;
+    asked.pBindInfos = infos.data();
+    bind(asked);
+    c.ret = asked.ret;
+}
 
 VKAPI_ATTR VkResult VKAPI_CALL map(VkDevice device, VkDeviceMemory memory, VkDeviceSize offset, VkDeviceSize, VkMemoryMapFlags, void** at) {
     return of(device).memories.with(bits_of(memory), [&](const Memory* m) {

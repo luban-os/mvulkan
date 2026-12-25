@@ -45,7 +45,9 @@ constexpr std::array<std::string_view, 3> kNotHere{
 };
 
 const venus::Extension* known(std::string_view name, bool instance) {
-    const auto at = std::ranges::find_if(venus::kExtensions, [&](const auto& e) { return e.instance == instance && name == e.name; });
+    const auto is = [&](const venus::Extension& e) { return e.instance == instance && name == e.name; };
+    if (const auto at = std::ranges::find_if(kOwnExtensions, is); at != std::ranges::end(kOwnExtensions)) return &*at;
+    const auto at = std::ranges::find_if(venus::kExtensions, is);
     return at == std::ranges::end(venus::kExtensions) || std::ranges::contains(kNotHere, name) ? nullptr : &*at;
 }
 
@@ -70,6 +72,8 @@ void carry(command::vkEnumerateInstanceExtensionProperties& c) {
     static const auto all = [] {
         std::vector<VkExtensionProperties> of_instance;
         for (const auto& e : venus::kExtensions)
+            if (e.instance) of_instance.push_back(told(e));
+        for (const auto& e : kOwnExtensions)
             if (e.instance) of_instance.push_back(told(e));
         return of_instance;
     }();
@@ -139,6 +143,8 @@ void carry(command::vkCreateInstance& c) {
                 card->extensions.push_back(told(*here));
                 card->extensions.back().specVersion = std::min(e.specVersion, here->version);
             }
+        for (const auto& e : kOwnExtensions)
+            if (!e.instance) card->extensions.push_back(told(e));
     }
     *c.pInstance = reinterpret_cast<VkInstance>(made.release());
     c.ret        = VK_SUCCESS;

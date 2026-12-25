@@ -101,7 +101,8 @@ protected:
     bool partial_ { false };
 };
 
-// Writes a command, or with `Reply` what it answers. `ids` gives the number of an object by its handle.
+// Writes a command, or with `Reply` what it answers. `ids` gives the number of an object by its handle, and may say what a
+// value of an enumeration means on the other side (`meant`).
 template <class Ids, bool Reply = false>
 class Writer : public Coder<Writer<Ids, Reply>, Reply> {
 public:
@@ -129,6 +130,7 @@ public:
         else if (!this->template goes<T>()) return;
         else if constexpr (Handle<T>) number(v ? ids_.number_of(v) : std::uint64_t{0});
         else if constexpr (Union<T>) chosen(v, Cases<T>::usual);
+        else if constexpr (requires { ids_.meant(v); }) number(ids_.meant(v));
         else number(v);
     }
     template <class U, class Tag> void chosen(const U& v, Tag which) {

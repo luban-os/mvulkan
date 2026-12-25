@@ -18,3 +18,7 @@ DRIVER-LARGE
 # a provider that goes, or says why it ends, is a lost device: nothing waits for it for ever, and the next instance finds
 # another; one that takes other commands is not used
 DRIVER-LOST
+
+# what is drawn into a swapchain comes to its window whole and in the order it was presented, and a window of another size asks
+# for another swapchain
+DRIVER-WINDOWS
