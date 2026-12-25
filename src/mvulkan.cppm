@@ -12,9 +12,10 @@ export namespace luban::mvulkan {
 VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL get_instance_proc_addr(VkInstance instance, const char* name);
 VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL get_device_proc_addr(VkDevice device, const char* name);
 
-// Uses the provider at the other end of an openkal connection from now on. Without it the first instance starts one: the program
-// OPENHAL_GPU names, or `openhal-gpu` beside this one or on PATH.
+// Uses the provider at the other end of an openkal connection from now on, or the one that is had at `local:<path>`. Without it
+// the first instance finds one: the name or the program OPENHAL_GPU says, or `openhal-gpu` beside this one or on PATH.
 std::expected<void, std::string> use(std::uintptr_t connection);
+std::expected<void, std::string> use(std::string_view name);
 
 // Why there is no provider, or why it has gone; empty where there is one.
 std::string trouble();
@@ -28,6 +29,7 @@ import luban.mvulkan.device;
 import luban.mvulkan.instance;
 import luban.mvulkan.memory;
 import luban.mvulkan.pipelines;
+import luban.mvulkan.provider;
 import luban.mvulkan.queries;
 import luban.mvulkan.recording;
 
@@ -112,7 +114,8 @@ VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL get_device_proc_addr(VkDevice device, c
     return found.level == venus::Level::device ? found.at : nullptr;
 }
 
-std::expected<void, std::string> use(std::uintptr_t connection) { return Session::use(connection); }
+std::expected<void, std::string> use(std::uintptr_t connection) { return Session::use(Provider::at(connection)); }
+std::expected<void, std::string> use(std::string_view name) { return Session::use(Provider::at(name)); }
 
 std::string trouble() {
     const auto session = Session::current();

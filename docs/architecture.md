@@ -72,5 +72,5 @@ A frame of an image that draws:
 - Copies between an image and a program's memory without a buffer (`hostImageCopy`), and sharing with another program outside
   of Vulkan, are not offered.
 - A program's allocation callbacks are not called, and layers are not loaded: they lie above a driver.
-- The provider is tried on Linux on x86_64. Windows builds it, macOS has not been tried, and on Linux on arm64 it has no
-  Vulkan loader yet.
+- The provider is there on Linux on x86_64, on Windows and, over MoltenVK, on macOS; on Linux on arm64 it has no Vulkan loader
+  yet. What Metal leaves out of Vulkan a program is not told: Mesa's format has no name for `VK_KHR_portability_subset`.

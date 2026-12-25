@@ -19,7 +19,7 @@ struct Session {
     // The program's own, made with the first call and again when it was lost; the error is why there is none.
     static std::expected<std::shared_ptr<Session>, std::string> current();
     // From now on the provider at the other end of an openkal connection, where a program was given one.
-    static std::expected<void, std::string> use(std::uintptr_t connection);
+    static std::expected<void, std::string> use(std::expected<std::shared_ptr<Provider>, std::string> provider);
 
     // A ring for one command that waits, behind all that was given until now: it holds back no other.
     std::shared_ptr<Ring> take_waiting();
@@ -212,9 +212,9 @@ std::expected<std::shared_ptr<Session>, std::string> Session::current() {
     return session;
 }
 
-std::expected<void, std::string> Session::use(std::uintptr_t connection) {
+std::expected<void, std::string> Session::use(std::expected<std::shared_ptr<Provider>, std::string> provider) {
     const std::lock_guard lock(one_at_a_time);
-    auto session = made(Provider::at(connection));
+    auto session = made(std::move(provider));
     if (!session) return std::unexpected(session.error());
     of_program = *std::move(session);
     return {};

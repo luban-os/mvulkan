@@ -8,9 +8,9 @@ A part of [Luban OS](https://github.com/luban-os/luban), and of use without it. 
 Linux, macOS and Windows.
 
 > **Status: in development.** Vulkan 1.4 without a window. What a card draws by it is to the byte what it draws by its own
-> driver: an NVIDIA card and Mesa's software driver, for a program and for an ok image ([tests/scenes](tests/scenes)). Of
-> Khronos' conformance tests 81,000 were tried: whatever passes by the driver itself passes by mvulkan, or is an extension it
-> does not have ([tools/conformance](tools/conformance)).
+> driver: an NVIDIA card and Mesa's software driver, for a program and for an ok image ([tests/scenes](tests/scenes)). In
+> a sample of 75,769 of Khronos' conformance tests, whatever passes by the driver itself passes by mvulkan, or asks for an
+> extension it does not have ([tools/conformance](tools/conformance)).
 
 ```cpp
 import vulkan;              // Khronos' own module
@@ -26,7 +26,8 @@ auto instance = vk::createInstanceUnique({}, nullptr, of);      // from here on 
 | `luban.venus` (`modules/venus`) | Vulkan's commands as bytes, made from Khronos' registry; both ends use it |
 
 The provider is `openhal-gpu` of [ohal](https://github.com/luban-os/ohal), a program built for its system. The first instance
-starts it: the one `OPENHAL_GPU` names, or the one beside the program or on `PATH`.
+starts it: the one `OPENHAL_GPU` names, or the one beside the program or on `PATH`. `OPENHAL_GPU=local:<path>` connects
+instead to whoever gives cards there, as luban does for a run.
 
 ## What it is not
 

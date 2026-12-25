@@ -8,6 +8,7 @@ import luban.venus;
 import mcpplibs.mtest;
 import openhal.gpu;
 import openkal.conn;
+import openkal.fs;
 import openkal.types;
 
 using namespace mcpplibs::mtest;
@@ -32,19 +33,21 @@ struct Pretended {
     kal_conn mine{}, theirs{};
     Pretended() { expect(fatal(kal_conn_pair(kal::conn::messages_with_handles.bits, &mine, &theirs) == kal_ok)); }
 
-    void say(const gpu::Message& message) const {
+    void say(const gpu::Message& message) const { say(mine, message); }
+    static void say(kal_conn to, const gpu::Message& message) {
         auto              bytes = gpu::encode(message);
         const kal_message out{sizeof(kal_message), bytes.data(), bytes.size(), nullptr, 0};
         kal_uintptr       sent = 0;
-        kal_conn_send(mine, &out, &sent);
+        kal_conn_send(to, &out, &sent);
     }
     // Reads until something is asked to be told, and closes what came beside it.
-    bool until_asked() const {
+    bool until_asked() const { return until_asked(mine); }
+    static bool until_asked(kal_conn from) {
         std::array<std::byte, gpu::kMaxMessage> bytes;
         std::array<kal_handle, 4>               handles;
         for (;;) {
             kal_message in{sizeof(kal_message), bytes.data(), bytes.size(), handles.data(), handles.size()};
-            if (kal_conn_recv(mine, &in) != kal_ok) return false;
+            if (kal_conn_recv(from, &in) != kal_ok) return false;
             for (const auto& h : std::span(handles).first(in.count)) kal_close(h);
             const auto message = gpu::decode(std::span(bytes).first(in.len));
             if (message && std::holds_alternative<gpu::Tell>(*message)) return true;
@@ -280,6 +283,40 @@ UTest Driver__AProviderThatGoesIsALostDevice{"Driver.AProviderThatGoesIsALostDev
     }
     // The next instance looks for a provider again, and where there is none it says what is missing.
     if (!std::getenv("OPENHAL_GPU")) expect(eq(int{an_instance()}, int{VK_ERROR_INCOMPATIBLE_DRIVER}) and mvulkan::trouble().contains("openhal-gpu"));
+}};
+
+// Whoever may start no provider is given a name to connect to, and hears why it is given none.
+UTest Driver__AProviderIsMetAtAName{"Driver.AProviderIsMetAtAName", tag{"gpu"}, clause{"DRIVER-LOST"}, [] {
+    const auto in = std::filesystem::temp_directory_path() / std::format("mvulkan-{}", std::random_device{}());
+    std::filesystem::create_directories(in);
+    const auto text = in.string();
+    const auto at   = kal::fs::locate(text.data(), text.size());
+    kal_dir    directory{};
+    expect(fatal(kal_fs_open_dir(at.base, text.data() + at.rest, text.size() - at.rest, &directory) == kal_ok));
+    const auto   place = kal::conn::at(directory, "gpu", 3);
+    kal_listener listener{};
+    expect(fatal(kal_conn_listen(kal::conn::messages_with_handles.bits, &place, &listener) == kal_ok));
+
+    std::jthread giver([&] {
+        for (const gpu::Message& said : {gpu::Message{gpu::Refused{{"this run was given no card"}}}, gpu::Message{gpu::Hello{.format = 1, .registry = 1}}}) {
+            kal_conn one{};
+            if (kal_conn_accept(listener, &one) != kal_ok) return;
+            Pretended::say(one, said);
+            if (std::holds_alternative<gpu::Hello>(said)) Pretended::until_asked(one);
+            kal::conn::close(one);
+        }
+    });
+    const auto name    = "local:" + (in / "gpu").string();
+    const auto refused = mvulkan::use(name);
+    expect(!refused.has_value() && eq(refused.error(), std::string("this run was given no card")));
+    expect(mvulkan::use(name).has_value());
+    expect(eq(int{an_instance()}, int{VK_ERROR_DEVICE_LOST}));    // it was met, and has gone
+    giver.join();
+    kal::conn::close(listener);
+    kal::fs::close(directory);
+    std::error_code ignored;
+    std::filesystem::remove_all(in, ignored);
+    expect(!mvulkan::use(name).has_value());
 }};
 
 UTest Driver__AProviderOfAnotherFormatIsNotUsed{"Driver.AProviderOfAnotherFormatIsNotUsed", tag{"gpu"}, clause{"DRIVER-LOST"}, [] {

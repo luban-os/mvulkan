@@ -33,11 +33,14 @@ private:
 // One connection, for the whole program and all its threads.
 class Provider : public std::enable_shared_from_this<Provider> {
 public:
-    // The program OPENHAL_GPU names, or `openhal-gpu` beside this one or on PATH, started with a connection as its input. The
-    // drivers OPENHAL_GPU_DRIVER_FILES names are those it looks among, as VK_DRIVER_FILES says it to Khronos' loader.
+    // The program OPENHAL_GPU names, or `openhal-gpu` beside this one or on PATH, started with a connection as its input; or,
+    // where that says `local:<path>`, whoever listens there (openhal §11.2). The drivers OPENHAL_GPU_DRIVER_FILES names are
+    // those a program started here looks among, as VK_DRIVER_FILES says it to Khronos' loader.
     static std::expected<std::shared_ptr<Provider>, std::string> start();
     // The provider at the other end of an openkal connection, which becomes this one's.
     static std::expected<std::shared_ptr<Provider>, std::string> at(std::uintptr_t connection);
+    // The one whoever listens at `local:<path>` has for each that connects.
+    static std::expected<std::shared_ptr<Provider>, std::string> at(std::string_view name);
     ~Provider();
 
     const openhal::gpu::Hello& hello() const { return hello_; }
@@ -58,6 +61,7 @@ public:
 private:
     struct Started;    // the program, where this started one
     Provider(std::uintptr_t connection, std::unique_ptr<Started> started);
+    static std::expected<std::shared_ptr<Provider>, std::string> greeted(std::shared_ptr<Provider> made, std::string_view name);
     std::uint64_t send(const openhal::gpu::Message& message, const std::uintptr_t* file = nullptr);
     std::optional<openhal::gpu::Message> receive();
     void lose(std::string reason);
@@ -106,6 +110,24 @@ Shared::~Shared() {
 
 namespace {
 
+constexpr std::string_view kAtAName = "local:";
+
+// A connection to whoever listens at that path.
+std::optional<kal_conn> connected(std::string_view path) {
+    const auto cut = path.find_last_of("/\\");
+    if (cut == path.npos) return std::nullopt;
+    const auto name = path.substr(cut + 1);
+    const auto at   = kal::fs::locate(path.data(), cut + 1);
+    const auto rest = at.rest > cut ? std::string_view{"."} : path.substr(at.rest, cut - at.rest);
+    kal_dir    in{};
+    if (at.base.h == 0 || kal_fs_open_dir(at.base, rest.data(), rest.size(), &in) != kal_ok) return std::nullopt;
+    const auto place = kal::conn::at(in, name.data(), name.size());
+    kal_conn   made{};
+    const int  met = kal_conn_open(kal::conn::messages_with_handles.bits, &place, &made);
+    kal::fs::close(in);
+    return met == kal_ok ? std::optional(made) : std::nullopt;
+}
+
 std::filesystem::path program_here() {
     if (const auto* named = std::getenv("OPENHAL_GPU"); named && *named) return named;
     constexpr std::array<std::string_view, 2> kNames{"openhal-gpu", "openhal-gpu.exe"};
@@ -122,6 +144,7 @@ std::filesystem::path program_here() {
 
 std::expected<std::shared_ptr<Provider>, std::string> Provider::start() {
     const auto program = program_here();
+    if (const auto named = program.string(); named.starts_with(kAtAName)) return at(named);
     if (program.empty()) return std::unexpected("no graphics cards' provider: openhal-gpu is neither beside this program nor on PATH");
     kal_conn mine{}, theirs{};
     if (kal_conn_pair(kal::conn::messages_with_handles.bits, &mine, &theirs) != kal_ok)
@@ -142,19 +165,26 @@ std::expected<std::shared_ptr<Provider>, std::string> Provider::start() {
         kal_close(kal_handle{kal::kind::conn, mine.h});
         return std::unexpected(std::format("`{}` cannot be started: {}", program.string(), started.error().message()));
     }
-    std::shared_ptr<Provider> made(new Provider(mine.h, std::unique_ptr<Started>(new Started{std::move(*started)})));
-    if (const auto first = made->receive(); !first) return std::unexpected(std::format("`{}` says nothing", program.string()));
-    else if (const auto* refused = std::get_if<gpu::Refused>(&*first)) return std::unexpected(refused->reasons.empty() ? "" : refused->reasons.front());
-    else if (const auto* hello = std::get_if<gpu::Hello>(&*first)) made->hello_ = *hello;
-    else return std::unexpected("the graphics cards' provider does not say what it takes");
-    return made;
+    return greeted(std::shared_ptr<Provider>(new Provider(mine.h, std::unique_ptr<Started>(new Started{std::move(*started)}))), program.string());
 }
 
 std::expected<std::shared_ptr<Provider>, std::string> Provider::at(std::uintptr_t connection) {
-    std::shared_ptr<Provider> made(new Provider(connection, nullptr));
+    return greeted(std::shared_ptr<Provider>(new Provider(connection, nullptr)), "the other end");
+}
+
+std::expected<std::shared_ptr<Provider>, std::string> Provider::at(std::string_view name) {
+    const auto met = name.starts_with(kAtAName) ? connected(name.substr(kAtAName.size())) : std::nullopt;
+    if (!met) return std::unexpected(std::format("nobody gives graphics cards at `{}`", name));
+    return greeted(std::shared_ptr<Provider>(new Provider(met->h, nullptr)), name);
+}
+
+// It speaks first.
+std::expected<std::shared_ptr<Provider>, std::string> Provider::greeted(std::shared_ptr<Provider> made, std::string_view name) {
     const auto first = made->receive();
-    const auto* hello = first ? std::get_if<gpu::Hello>(&*first) : nullptr;
-    if (!hello) return std::unexpected("there is no graphics cards' provider at the other end");
+    if (!first) return std::unexpected(std::format("`{}` says nothing", name));
+    if (const auto* refused = std::get_if<gpu::Refused>(&*first)) return std::unexpected(refused->reasons.empty() ? "" : refused->reasons.front());
+    const auto* hello = std::get_if<gpu::Hello>(&*first);
+    if (!hello) return std::unexpected("the graphics cards' provider does not say what it takes");
     made->hello_ = *hello;
     return made;
 }
