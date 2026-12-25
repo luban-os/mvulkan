@@ -1,5 +1,6 @@
 # What needs a graphics card, or a driver that is one in software, and a provider: met by a run that says so with
-# MTEST_HOST=linux-gpu (the CI job `draw`, over Mesa's lavapipe). That job fails when a case is skipped.
+# MTEST_HOST -- linux-gpu, windows-gpu or macos-gpu (the CI job `draw`, over Mesa's lavapipe, and over MoltenVK on macOS). That
+# job fails when a case is skipped.
 
 # what a card draws and counts by this driver is to the byte what it does by its own; and what Vulkan gives no meaning to is
 # never looked at

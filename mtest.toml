@@ -17,4 +17,4 @@ hosts    = ["linux"]
 [ledger.graphics]
 file     = "tests/ledgers/graphics.txt"
 evidence = "clauses"
-hosts    = ["linux-gpu"]
+hosts    = ["linux-gpu", "windows-gpu", "macos-gpu"]

@@ -88,8 +88,8 @@ jobs:
       - run: bash tools/ci/tools.sh okrun
       - run: bash tools/ci/run.sh out/${{ matrix.arch }}
 
-  # The driver with a card: Mesa's lavapipe, which is one in software, behind ohal's provider. Natively and as an image, what it
-  # draws is compared with what the same card's own driver draws.
+  # The driver with a card behind ohal's provider: Mesa's lavapipe, which is one in software, and on macOS the machine's own by
+  # MoltenVK. Natively and as an image, what it draws is compared with what the same card's own driver draws.
   draw:
     name: draw (${{ matrix.host }})
     needs: images
@@ -99,7 +99,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { host: linux-x86_64, os: ubuntu-24.04, arch: x86_64 }    # ohal's provider has no loader for Linux on arm64 yet
+          - { host: linux-x86_64,   system: linux-gpu,   os: ubuntu-24.04, arch: x86_64 }    # on arm64 the provider has no loader yet
+          - { host: macos-aarch64,  system: macos-gpu,   os: macos-15,     arch: aarch64 }
+          - { host: windows-x86_64, system: windows-gpu, os: windows-2025, arch: x86_64 }
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -109,9 +114,9 @@ jobs:
       - name: Natively
         run: |
           set -o pipefail
-          MTEST_HOST=linux-gpu mtest run --set full --program '*driver' --group "$GITHUB_RUN_ID-gpu" | tee run.txt
+          MTEST_HOST=${{ matrix.system }} mtest run --set full --program '*driver' --group "$GITHUB_RUN_ID-gpu" | tee run.txt
           grep -E '^run .* 0 skipped' run.txt || { echo "::error::a case was skipped with a card here"; exit 1; }
-          MTEST_HOST=linux-gpu mtest gate --set full --group "$GITHUB_RUN_ID-gpu"
+          MTEST_HOST=${{ matrix.system }} mtest gate --set full --group "$GITHUB_RUN_ID-gpu"
       - name: As an image
         run: |
           set -o pipefail

@@ -113,7 +113,18 @@ Card::Card(PFN_vkGetInstanceProcAddr get, std::uint32_t version) {
         return;
     }
     const VkApplicationInfo    app{.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO, .pApplicationName = "scenes", .apiVersion = version};
-    const VkInstanceCreateInfo info{.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO, .pApplicationInfo = &app};
+    VkInstanceCreateInfo       info{.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO, .pApplicationInfo = &app};
+    // Vulkan over Metal is not whole, and Khronos' loader lists it only for who asks.
+    constexpr const char* kPartly = "VK_KHR_portability_enumeration";
+    std::uint32_t         count   = 0;
+    vk.vkEnumerateInstanceExtensionProperties(nullptr, &count, nullptr);
+    std::vector<VkExtensionProperties> there(count);
+    vk.vkEnumerateInstanceExtensionProperties(nullptr, &count, there.data());
+    if (std::ranges::any_of(there, [&](const auto& e) { return std::string_view(e.extensionName) == kPartly; })) {
+        info.flags                   = VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR;
+        info.enabledExtensionCount   = 1;
+        info.ppEnabledExtensionNames = &kPartly;
+    }
     if (!well(vk.vkCreateInstance(&info, nullptr, &instance), "vkCreateInstance")) return;
     load([&](const char* name) { return get(instance, name); });
 
