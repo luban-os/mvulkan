@@ -4,7 +4,7 @@
 #   OPENHAL_GPU      ohal's openhal-gpu, built here from the commit below
 #   MVULKAN_DIRECT   the pictures of tests/scenes by that driver itself (tools/direct)
 set -euo pipefail
-ohal=cd5cb42fd895760c84917846c03f96b746e52e80
+ohal=55db144af36e849dcd66a4ff2be41086f3ce6d58
 native() { if command -v cygpath > /dev/null; then cygpath -m "$1"; else echo "$1"; fi; }    # as a program of this system has it
 export GITHUB_ENV=${GITHUB_ENV:-/dev/null}
 root=$PWD; work=$(native "${RUNNER_TEMP:-$PWD/target}")/card; mkdir -p "$work"
