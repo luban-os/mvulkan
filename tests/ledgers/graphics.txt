@@ -1,0 +1,19 @@
+# What needs a graphics card, or a driver that is one in software, and a provider: met by a run that says so with
+# MTEST_HOST=linux-gpu (the CI job `draw`, over Mesa's lavapipe). That job fails when a case is skipped.
+
+# what a card draws and counts by this driver is to the byte what it does by its own; and what Vulkan gives no meaning to is
+# never looked at
+DRIVER-SAME
+
+# a function is there by the version a program asked for or the extension it enabled, and nothing is promised that is not held
+DRIVER-FUNCTIONS
+
+# threads record and wait beside each other: one that waits holds back no other
+DRIVER-WAITING
+
+# a command, or all that is recorded, may be larger than what is shared for commands
+DRIVER-LARGE
+
+# a provider that goes, or says why it ends, is a lost device: nothing waits for it for ever, and the next instance finds
+# another; one that takes other commands is not used
+DRIVER-LOST

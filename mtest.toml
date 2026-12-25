@@ -13,3 +13,8 @@ args = ["--workspace"]
 file     = "tests/ledgers/requirements.txt"
 evidence = "clauses"
 hosts    = ["linux"]
+
+[ledger.graphics]
+file     = "tests/ledgers/graphics.txt"
+evidence = "clauses"
+hosts    = ["linux-gpu"]

@@ -84,3 +84,36 @@ jobs:
         with: { name: images, path: out }
       - run: bash tools/ci/tools.sh okrun
       - run: bash tools/ci/run.sh out/${{ matrix.arch }}
+
+  # The driver with a card: Mesa's lavapipe, which is one in software, behind ohal's provider. Natively and as an image, what it
+  # draws is compared with what the same card's own driver draws.
+  draw:
+    name: draw (${{ matrix.host }})
+    needs: images
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { host: linux-x86_64,  os: ubuntu-24.04,     arch: x86_64 }
+          - { host: linux-aarch64, os: ubuntu-24.04-arm, arch: aarch64 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: images, path: out }
+      - run: bash tools/ci/tools.sh mcpp mtest okrun
+      - run: bash tools/ci/card.sh
+      - name: Natively
+        run: |
+          set -o pipefail
+          MTEST_HOST=linux-gpu mtest run --set full --program '*driver' --group "$GITHUB_RUN_ID-gpu" | tee run.txt
+          grep -E '^run .* 0 skipped' run.txt || { echo "::error::a case was skipped with a card here"; exit 1; }
+          MTEST_HOST=linux-gpu mtest gate --set full --group "$GITHUB_RUN_ID-gpu"
+      - name: As an image
+        run: |
+          set -o pipefail
+          chmod +x out/${{ matrix.arch }}/driver.oke; okrun out/${{ matrix.arch }}/driver.oke | tee image.txt
+          grep -E ', 0 failed, 0 skipped' image.txt || { echo "::error::a case was skipped with a card here"; exit 1; }
+      - name: The example
+        run: cd examples/cards && mcpp run

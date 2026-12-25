@@ -1,0 +1,18 @@
+# What the tests draw: small programs of Vulkan alone, given a driver's `vkGetInstanceProcAddr`, that answer with the pixels or
+# numbers a card made. Two drivers over one card have to answer the same.
+[package]
+namespace   = "luban"
+name        = "mvulkan-test-scenes"
+version     = "0.1.0"
+description = "Pictures and sums to compare two Vulkan drivers by"
+license     = "Apache-2.0"
+
+[targets.mvulkan-test-scenes]
+kind = "lib"
+
+[build]
+sources = ["scenes.cppm", "shaders.cppm"]
+
+[dependencies]
+luban.venus = { path = "../../modules/venus" }
+compat.vulkan-headers = "1.4.357.0"

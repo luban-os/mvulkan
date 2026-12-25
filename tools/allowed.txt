@@ -18,3 +18,12 @@ depend compat.vulkan-headers
 
 # Mesa's coder, and a program that holds luban.venus against it.
 apart tools/compare
+
+# Programs beside the system's own driver: what it draws, how long that takes, and an example with Khronos' module.
+in tools/direct
+depend compat.vulkan
+in tools/measure
+depend compat.vulkan
+in examples/cards
+import vulkan
+depend khronos.vulkan-hpp

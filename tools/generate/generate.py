@@ -7,6 +7,7 @@ Mesa's venus-protocol and the two registries of its own, which number the comman
 What is left out, and why, is said on standard output.
 """
 import pathlib, re, sys
+from xml.etree import ElementTree
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / "registry"))
@@ -15,8 +16,9 @@ from vkxml import VkRegistry, VkType  # noqa: E402
 OUT = HERE.parent.parent / "modules/venus/src/generated"
 
 # The extensions both ends know beside Vulkan's own versions, all of them Venus's as well: another would not be read there.
-# One that a version of Vulkan took in needs no line: its commands and structs are that version's, by other names.
+# One that a version of Vulkan took in whole needs no line: its commands and structs are that version's, by other names.
 EXTENSIONS = """
+    VK_EXT_4444_formats VK_EXT_extended_dynamic_state VK_EXT_extended_dynamic_state2 VK_EXT_texel_buffer_alignment
     VK_EXT_command_serialization VK_MESA_venus_protocol VK_KHR_calibrated_timestamps VK_KHR_depth_clamp_zero_one
     VK_KHR_fragment_shader_barycentric VK_KHR_fragment_shading_rate VK_KHR_maintenance7 VK_KHR_maintenance8
     VK_KHR_maintenance9 VK_KHR_pipeline_library VK_KHR_shader_clock VK_KHR_shader_maximal_reconvergence
@@ -329,6 +331,8 @@ def commands(lists, version):
         names.append(ty.name)
         out.append(f"struct {ty.name} {{")
         out.append(f"    static constexpr std::int32_t kNumber = {number};")
+        answers = ty.ret or any(way != "in" for way, _ in groups)
+        out.append(f"    static constexpr bool kAnswers = {'true' if answers else 'false'};")
         if ty.ret:
             out.append(f"    {ty.ret.ty.base.name} ret {{}};")
         for var in ty.variables:
@@ -348,8 +352,12 @@ def commands(lists, version):
         out.append("    }")
         if not ty.is_private:
             args = ", ".join("a." + v.name for v in ty.variables)
-            out.append(f"    static void call(const auto& vk, {ty.name}& a) {{ {'a.ret = ' if ty.ret else ''}vk.{ty.name}({args}); }}")
-            functions.append(ty.name)
+            out.append(f"    using Function = PFN_{ty.name};")
+            out.append(f"    static constexpr const char* kName = \"{ty.name}\";")
+            out.append(f"    static bool call(const auto& vk, {ty.name}& a) {{")
+            out.append(f"        return vk.{ty.name} && ({'a.ret = ' if ty.ret else ''}vk.{ty.name}({args}), true);")
+            out.append("    }")
+            functions.append((number, ty.name))
         out.append("};")
 
     lines, line = [], "using All = Types<"
@@ -362,8 +370,9 @@ def commands(lists, version):
     lines.append(line + ">;")
 
     head = BANNER.format(version=version) + """//
-// luban.venus.commands: each command of Vulkan as a struct of what it is given and gives, by the command's own name. `each`
-// goes through it for a coder (luban.venus.coder); `call` has a driver's function carry it out.
+// luban.venus.commands: each command of Vulkan as a struct of what it is given and gives (`kAnswers`: whether it gives
+// anything), by the command's own name. `each` goes through it for a coder (luban.venus.coder); `call` has a driver's function
+// carry it out, and says whether it has one.
 module;
 #include <vulkan/vulkan_core.h>
 export module luban.venus.commands;
@@ -377,11 +386,75 @@ export namespace luban::venus::command {
 """
     text = head + "\n".join(out) + "\n\n// Every one of them.\n" + "\n".join(lines) + "\n\n}  // namespace luban::venus::command\n"
     text += "\nexport namespace luban::venus {\n\n// A driver's functions, by their names.\nstruct Functions {\n"
-    text += "\n".join(f"    PFN_{n} {n} {{}};" for n in functions)
-    text += "\n\n    // Each with its name: `find(\"vkCreateBuffer\", function)`.\n    void each(auto find) {\n"
-    text += "\n".join(f'        find("{n}", {n});' for n in functions) + "\n    }\n};\n\n}  // namespace luban::venus\n"
+    text += "\n".join(f"    PFN_{n} {n} {{}};" for _, n in functions)
+    text += "\n\n    // Each with its command's number: `find(50, function)`.\n    void each(auto find) {\n"
+    text += "\n".join(f"        find({i}, {n});" for i, n in functions) + "\n    }\n};\n\n}  // namespace luban::venus\n"
     (OUT / "commands.cppm").write_text(text, encoding="utf-8")
     return count, text.count("\n")
+
+
+def names(lists, version, vk_xml):
+    """names.cppm: the extensions, and the names of every command with what gives it that name."""
+    registry = lists.registry
+    kinds = {e.attrib["name"]: e.attrib.get("type") for e in ElementTree.parse(vk_xml).iterfind("extensions/extension")}
+    promoted = {e.name: e.promoted for e in registry.extensions}
+
+    def core(name):
+        """The 1.x that took an extension in, itself or by way of another; 0 where none did."""
+        while name in promoted:
+            name = promoted[name]
+        return int(name[len("VK_VERSION_1_"):]) if (name or "").startswith("VK_VERSION_1_") else 0
+
+    # Vulkan's own beside EXTENSIONS: what a version took in, and says the same by another name.
+    known = [e for e in registry.extensions if "vulkan" in e.supported and not e.platform and e.name in kinds
+             and (e.name in EXTENSIONS or (core(e.name) and all(t in lists.known for t in e.types)))]
+    out = ["// The extensions of Vulkan whose commands and structs are listed here, by their numbers.",
+           "inline constexpr Extension kExtensions[] {"]
+    for e in sorted(known, key=lambda e: e.number):
+        out.append(f'    {{"{e.name}", {e.number}, {e.version}, {core(e.name)}, {str(kinds[e.name] == "instance").lower()}}},')
+    out += ["};", "", "// Every name of every command, in the order of the names.", "inline constexpr Name kNames[] {"]
+    numbers = registry.type_table["VkCommandTypeEXT"].enums.values
+    rows = set()
+    for ty in lists.ordered(VkType.COMMAND):
+        if ty.is_private:
+            continue
+        number = numbers.get(f"VK_COMMAND_TYPE_{ty.name}_EXT", -1)
+        for feature in registry.features:
+            if ty in feature.types:
+                rows.add((ty.name, number, int(feature.number.split(".")[1]) + 1, 0))
+        for e in known:
+            if e.name in ty.ext_aliases:
+                rows.add((ty.ext_aliases[e.name], number, 0, e.number))
+    out += [f'    {{"{n}", {i}, {v}, {e}}},' for n, i, v, e in sorted(rows)] + ["};"]
+    major, minor, patch = version.split(".")
+    head = BANNER.format(version=version) + f"""//
+// luban.venus.names: by which names Vulkan's commands are called, and which version or extension gives each.
+export module luban.venus.names;
+
+import std;
+
+export namespace luban::venus {{
+
+inline constexpr std::uint32_t kFormat   = 1;    // of the bytes (luban.venus.coder)
+inline constexpr std::uint32_t kRegistry = {major}u << 22 | {minor}u << 12 | {patch}u;    // the version of the lists, as Vulkan writes one
+
+struct Extension {{
+    const char*   name;
+    std::uint32_t number, version;
+    std::uint32_t core;         // the 1.x that took it in; 0 where none did
+    bool          instance;     // of an instance, not of a device
+}};
+
+struct Name {{
+    const char*   name;
+    std::int32_t  number;       // the command's (`kNumber`); -1 where it has none
+    std::uint32_t core;         // given by version 1.(core - 1); 0 where an extension gives it
+    std::uint32_t extension;    // or the extension's number
+}};
+
+"""
+    (OUT / "names.cppm").write_text(head + "\n".join(out) + "\n\n}  // namespace luban::venus\n", encoding="utf-8")
+    return len(known), len(rows)
 
 
 def main():
@@ -393,6 +466,7 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     print("structs: %d in %d lines" % structs(lists, version))
     print("commands: %d in %d lines" % commands(lists, version))
+    print("extensions: %d, names: %d" % names(lists, version, vk_xml))
     for name, why in sorted(lists.why.items()):
         print(f"left out: {name}: {why}")
 

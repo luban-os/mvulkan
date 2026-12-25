@@ -165,9 +165,9 @@ private:
     }
     template <class T> void number(T v) {
         // One smaller than a unit takes a whole one, and it is zero beyond it.
-        std::array<std::byte, sizeof(T) < 4 ? 4 : sizeof(T)> is {};
-        std::memcpy(is.data(), &v, sizeof v);
-        out_.insert(out_.end(), is.begin(), is.end());
+        const auto at = out_.size();
+        out_.resize(at + (sizeof v < 4 ? 4 : sizeof v));
+        std::memcpy(out_.data() + at, &v, sizeof v);
     }
 
     // Those that may follow a `Base`; another is of no meaning to the other side, and passed over as Vulkan asks.
@@ -367,7 +367,8 @@ private:
     Objects& objects_;
 };
 
-// Reads a reply into what the caller of the command gave for it: nothing is made, and no handle is changed.
+// Reads a reply into what the caller of the command gave for it: nothing is made. A handle, which the caller chose, stays as
+// it is, or is none where none was made.
 class Reply_reader : public Input, public Coder<Reply_reader, true> {
 public:
     using Input::Input;
@@ -386,7 +387,9 @@ public:
             }
             Listed<T>::each(*this, v);
         }
-        else if constexpr (Handle<T>) (void)number<std::uint64_t>();
+        else if constexpr (Handle<T>) {
+            if (number<std::uint64_t>() == 0) v = {};
+        }
         else if constexpr (Union<T>) chosen(v, Cases<T>::usual);
         else v = number<T>();
     }
@@ -433,6 +436,37 @@ private:
         chain<Base>(const_cast<void*>(static_cast<const void*>(v.pNext)));
         Listed<S>::each(*this, v);
     }
+};
+
+// Goes through a command for the handles that lie in it, by themselves or in a list: with `Given` those of what it makes,
+// otherwise those of what it is given. `visit` is called with each in its place.
+template <bool Given, class Visit>
+class Handles {
+public:
+    explicit Handles(Visit visit) : visit_(visit) {}
+    template <class F> void in(F part) { if constexpr (!Given) part(); }
+    template <class F> void out(F part) { if constexpr (Given) part(); }
+    template <class F> void both(F) {}
+    template <class... T> void operator()(T&... each) { (one(&each), ...); }
+    void length(auto&...) {}
+    template <class T> void one(T* p) { many(p, 1); }
+    void maybe_one(auto* p) { one(p); }
+    template <class T> void many(T* p, std::uint64_t n) {
+        if constexpr (Handle<T>)
+            for (std::uint64_t i = 0; p && i < n; ++i) visit_(p[i]);
+    }
+    void maybe_many(auto* p, std::uint64_t n, bool = true) { many(p, n); }
+    void fixed(auto&) {}
+    void bytes(const void*, std::uint64_t) {}
+    void maybe_bytes(const void*, std::uint64_t) {}
+    void text(const char*) {}
+    void maybe_text(const char*) {}
+    void texts(const char* const*, std::uint64_t) {}
+    void never(const void*) {}
+    void chosen(auto&, auto) {}
+
+private:
+    Visit visit_;
 };
 
 }  // namespace luban::venus

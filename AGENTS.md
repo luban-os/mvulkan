@@ -28,7 +28,7 @@
 
 ## Tests, documents, changes
 
-- Tests are mcpplibs.mtest programs (`tests/unit`); a case names the requirement of `tests/ledgers/` it meets with
+- Tests are mcpplibs.mtest programs (`tests/unit`, and `tests/driver` for what needs a card); a case names the requirement of `tests/ledgers/` it meets with
   `clause{"ID"}`.
 - One image for each processor is built once and runs on Linux, macOS and Windows (`.github/workflows/ci.yml`).
 - Each package has a `README.md` of at most 50 lines. `docs/` states what is implemented, in declarative sentences; what is

@@ -212,22 +212,24 @@ template <> struct Listed<VkPhysicalDeviceFeatures2> {
         VkPhysicalDeviceTransformFeedbackFeaturesEXT, VkPhysicalDeviceMeshShaderFeaturesEXT,
         VkPhysicalDeviceDepthClipEnableFeaturesEXT, VkPhysicalDeviceYcbcrImageArraysFeaturesEXT,
         VkPhysicalDeviceShaderClockFeaturesKHR, VkPhysicalDeviceFragmentShaderInterlockFeaturesEXT,
-        VkPhysicalDevicePrimitiveTopologyListRestartFeaturesEXT, VkPhysicalDeviceVulkan11Features,
-        VkPhysicalDeviceVulkan12Features, VkPhysicalDeviceVulkan13Features, VkPhysicalDeviceVulkan14Features,
-        VkPhysicalDeviceCustomBorderColorFeaturesEXT, VkPhysicalDeviceBorderColorSwizzleFeaturesEXT,
-        VkPhysicalDeviceExtendedDynamicState3FeaturesEXT, VkPhysicalDeviceShaderSubgroupUniformControlFlowFeaturesKHR,
-        VkPhysicalDeviceWorkgroupMemoryExplicitLayoutFeaturesKHR, VkPhysicalDeviceShaderImageAtomicInt64FeaturesEXT,
-        VkPhysicalDeviceFragmentShadingRateFeaturesKHR, VkPhysicalDeviceImage2DViewOf3DFeaturesEXT,
-        VkPhysicalDeviceImageSlicedViewOf3DFeaturesEXT, VkPhysicalDeviceAttachmentFeedbackLoopDynamicStateFeaturesEXT,
-        VkPhysicalDeviceLegacyVertexAttributesFeaturesEXT, VkPhysicalDeviceDepthClipControlFeaturesEXT,
-        VkPhysicalDeviceDepthClampControlFeaturesEXT, VkPhysicalDeviceVertexInputDynamicStateFeaturesEXT,
-        VkPhysicalDeviceShaderRelaxedExtendedInstructionFeaturesKHR, VkPhysicalDeviceColorWriteEnableFeaturesEXT,
-        VkPhysicalDeviceUnifiedImageLayoutsFeaturesKHR, VkPhysicalDevicePrimitivesGeneratedQueryFeaturesEXT,
-        VkPhysicalDeviceLegacyDitheringFeaturesEXT, VkPhysicalDeviceMultisampledRenderToSingleSampledFeaturesEXT,
-        VkPhysicalDeviceYcbcr2Plane444FormatsFeaturesEXT, VkPhysicalDeviceProvokingVertexFeaturesEXT,
-        VkPhysicalDeviceImageViewMinLodFeaturesEXT, VkPhysicalDeviceGraphicsPipelineLibraryFeaturesEXT,
-        VkPhysicalDeviceNestedCommandBufferFeaturesEXT, VkPhysicalDeviceNonSeamlessCubeMapFeaturesEXT,
-        VkPhysicalDeviceAttachmentFeedbackLoopLayoutFeaturesEXT,
+        VkPhysicalDevicePrimitiveTopologyListRestartFeaturesEXT, VkPhysicalDeviceTexelBufferAlignmentFeaturesEXT,
+        VkPhysicalDeviceVulkan11Features, VkPhysicalDeviceVulkan12Features, VkPhysicalDeviceVulkan13Features,
+        VkPhysicalDeviceVulkan14Features, VkPhysicalDeviceCustomBorderColorFeaturesEXT,
+        VkPhysicalDeviceBorderColorSwizzleFeaturesEXT, VkPhysicalDeviceExtendedDynamicStateFeaturesEXT,
+        VkPhysicalDeviceExtendedDynamicState2FeaturesEXT, VkPhysicalDeviceExtendedDynamicState3FeaturesEXT,
+        VkPhysicalDeviceShaderSubgroupUniformControlFlowFeaturesKHR,
+        VkPhysicalDeviceWorkgroupMemoryExplicitLayoutFeaturesKHR, VkPhysicalDevice4444FormatsFeaturesEXT,
+        VkPhysicalDeviceShaderImageAtomicInt64FeaturesEXT, VkPhysicalDeviceFragmentShadingRateFeaturesKHR,
+        VkPhysicalDeviceImage2DViewOf3DFeaturesEXT, VkPhysicalDeviceImageSlicedViewOf3DFeaturesEXT,
+        VkPhysicalDeviceAttachmentFeedbackLoopDynamicStateFeaturesEXT, VkPhysicalDeviceLegacyVertexAttributesFeaturesEXT,
+        VkPhysicalDeviceDepthClipControlFeaturesEXT, VkPhysicalDeviceDepthClampControlFeaturesEXT,
+        VkPhysicalDeviceVertexInputDynamicStateFeaturesEXT, VkPhysicalDeviceShaderRelaxedExtendedInstructionFeaturesKHR,
+        VkPhysicalDeviceColorWriteEnableFeaturesEXT, VkPhysicalDeviceUnifiedImageLayoutsFeaturesKHR,
+        VkPhysicalDevicePrimitivesGeneratedQueryFeaturesEXT, VkPhysicalDeviceLegacyDitheringFeaturesEXT,
+        VkPhysicalDeviceMultisampledRenderToSingleSampledFeaturesEXT, VkPhysicalDeviceYcbcr2Plane444FormatsFeaturesEXT,
+        VkPhysicalDeviceProvokingVertexFeaturesEXT, VkPhysicalDeviceImageViewMinLodFeaturesEXT,
+        VkPhysicalDeviceGraphicsPipelineLibraryFeaturesEXT, VkPhysicalDeviceNestedCommandBufferFeaturesEXT,
+        VkPhysicalDeviceNonSeamlessCubeMapFeaturesEXT, VkPhysicalDeviceAttachmentFeedbackLoopLayoutFeaturesEXT,
         VkPhysicalDeviceDynamicRenderingUnusedAttachmentsFeaturesEXT, VkPhysicalDeviceDepthBiasControlFeaturesEXT,
         VkPhysicalDeviceCooperativeMatrixFeaturesKHR, VkPhysicalDeviceShaderMaximalReconvergenceFeaturesKHR,
         VkPhysicalDeviceShaderQuadControlFeaturesKHR, VkPhysicalDeviceShaderBfloat16FeaturesKHR,
@@ -2091,22 +2093,24 @@ template <> struct Listed<VkDeviceCreateInfo> {
         VkPhysicalDeviceTransformFeedbackFeaturesEXT, VkPhysicalDeviceMeshShaderFeaturesEXT,
         VkPhysicalDeviceDepthClipEnableFeaturesEXT, VkPhysicalDeviceYcbcrImageArraysFeaturesEXT,
         VkPhysicalDeviceShaderClockFeaturesKHR, VkPhysicalDeviceFragmentShaderInterlockFeaturesEXT,
-        VkPhysicalDevicePrimitiveTopologyListRestartFeaturesEXT, VkPhysicalDeviceVulkan11Features,
-        VkPhysicalDeviceVulkan12Features, VkPhysicalDeviceVulkan13Features, VkPhysicalDeviceVulkan14Features,
-        VkPhysicalDeviceCustomBorderColorFeaturesEXT, VkPhysicalDeviceBorderColorSwizzleFeaturesEXT,
-        VkPhysicalDeviceExtendedDynamicState3FeaturesEXT, VkPhysicalDeviceShaderSubgroupUniformControlFlowFeaturesKHR,
-        VkPhysicalDeviceWorkgroupMemoryExplicitLayoutFeaturesKHR, VkPhysicalDeviceShaderImageAtomicInt64FeaturesEXT,
-        VkPhysicalDeviceFragmentShadingRateFeaturesKHR, VkPhysicalDeviceImage2DViewOf3DFeaturesEXT,
-        VkPhysicalDeviceImageSlicedViewOf3DFeaturesEXT, VkPhysicalDeviceAttachmentFeedbackLoopDynamicStateFeaturesEXT,
-        VkPhysicalDeviceLegacyVertexAttributesFeaturesEXT, VkPhysicalDeviceDepthClipControlFeaturesEXT,
-        VkPhysicalDeviceDepthClampControlFeaturesEXT, VkPhysicalDeviceVertexInputDynamicStateFeaturesEXT,
-        VkPhysicalDeviceShaderRelaxedExtendedInstructionFeaturesKHR, VkPhysicalDeviceColorWriteEnableFeaturesEXT,
-        VkPhysicalDeviceUnifiedImageLayoutsFeaturesKHR, VkPhysicalDevicePrimitivesGeneratedQueryFeaturesEXT,
-        VkPhysicalDeviceLegacyDitheringFeaturesEXT, VkPhysicalDeviceMultisampledRenderToSingleSampledFeaturesEXT,
-        VkPhysicalDeviceYcbcr2Plane444FormatsFeaturesEXT, VkPhysicalDeviceProvokingVertexFeaturesEXT,
-        VkPhysicalDeviceImageViewMinLodFeaturesEXT, VkPhysicalDeviceGraphicsPipelineLibraryFeaturesEXT,
-        VkPhysicalDeviceNestedCommandBufferFeaturesEXT, VkPhysicalDeviceNonSeamlessCubeMapFeaturesEXT,
-        VkPhysicalDeviceAttachmentFeedbackLoopLayoutFeaturesEXT,
+        VkPhysicalDevicePrimitiveTopologyListRestartFeaturesEXT, VkPhysicalDeviceTexelBufferAlignmentFeaturesEXT,
+        VkPhysicalDeviceVulkan11Features, VkPhysicalDeviceVulkan12Features, VkPhysicalDeviceVulkan13Features,
+        VkPhysicalDeviceVulkan14Features, VkPhysicalDeviceCustomBorderColorFeaturesEXT,
+        VkPhysicalDeviceBorderColorSwizzleFeaturesEXT, VkPhysicalDeviceExtendedDynamicStateFeaturesEXT,
+        VkPhysicalDeviceExtendedDynamicState2FeaturesEXT, VkPhysicalDeviceExtendedDynamicState3FeaturesEXT,
+        VkPhysicalDeviceShaderSubgroupUniformControlFlowFeaturesKHR,
+        VkPhysicalDeviceWorkgroupMemoryExplicitLayoutFeaturesKHR, VkPhysicalDevice4444FormatsFeaturesEXT,
+        VkPhysicalDeviceShaderImageAtomicInt64FeaturesEXT, VkPhysicalDeviceFragmentShadingRateFeaturesKHR,
+        VkPhysicalDeviceImage2DViewOf3DFeaturesEXT, VkPhysicalDeviceImageSlicedViewOf3DFeaturesEXT,
+        VkPhysicalDeviceAttachmentFeedbackLoopDynamicStateFeaturesEXT, VkPhysicalDeviceLegacyVertexAttributesFeaturesEXT,
+        VkPhysicalDeviceDepthClipControlFeaturesEXT, VkPhysicalDeviceDepthClampControlFeaturesEXT,
+        VkPhysicalDeviceVertexInputDynamicStateFeaturesEXT, VkPhysicalDeviceShaderRelaxedExtendedInstructionFeaturesKHR,
+        VkPhysicalDeviceColorWriteEnableFeaturesEXT, VkPhysicalDeviceUnifiedImageLayoutsFeaturesKHR,
+        VkPhysicalDevicePrimitivesGeneratedQueryFeaturesEXT, VkPhysicalDeviceLegacyDitheringFeaturesEXT,
+        VkPhysicalDeviceMultisampledRenderToSingleSampledFeaturesEXT, VkPhysicalDeviceYcbcr2Plane444FormatsFeaturesEXT,
+        VkPhysicalDeviceProvokingVertexFeaturesEXT, VkPhysicalDeviceImageViewMinLodFeaturesEXT,
+        VkPhysicalDeviceGraphicsPipelineLibraryFeaturesEXT, VkPhysicalDeviceNestedCommandBufferFeaturesEXT,
+        VkPhysicalDeviceNonSeamlessCubeMapFeaturesEXT, VkPhysicalDeviceAttachmentFeedbackLoopLayoutFeaturesEXT,
         VkPhysicalDeviceDynamicRenderingUnusedAttachmentsFeaturesEXT, VkPhysicalDeviceDepthBiasControlFeaturesEXT,
         VkPhysicalDeviceCooperativeMatrixFeaturesKHR, VkPhysicalDeviceShaderMaximalReconvergenceFeaturesKHR,
         VkPhysicalDeviceShaderQuadControlFeaturesKHR, VkPhysicalDeviceShaderBfloat16FeaturesKHR,
@@ -3209,6 +3213,13 @@ template <> struct Listed<VkPhysicalDevicePrimitiveTopologyListRestartFeaturesEX
         c(v.primitiveTopologyListRestart, v.primitiveTopologyPatchListRestart);
     }
 };
+template <> struct Listed<VkPhysicalDeviceTexelBufferAlignmentFeaturesEXT> {
+    static constexpr auto type = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_TEXEL_BUFFER_ALIGNMENT_FEATURES_EXT;
+    using Chain = Types<>;
+    static void each(auto& c, auto& v) {
+        c(v.texelBufferAlignment);
+    }
+};
 template <> struct Listed<VkPhysicalDeviceVulkan11Features> {
     static constexpr auto type = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES;
     using Chain = Types<>;
@@ -3396,6 +3407,20 @@ template <> struct Listed<VkPhysicalDeviceBorderColorSwizzleFeaturesEXT> {
         c(v.borderColorSwizzle, v.borderColorSwizzleFromImage);
     }
 };
+template <> struct Listed<VkPhysicalDeviceExtendedDynamicStateFeaturesEXT> {
+    static constexpr auto type = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTENDED_DYNAMIC_STATE_FEATURES_EXT;
+    using Chain = Types<>;
+    static void each(auto& c, auto& v) {
+        c(v.extendedDynamicState);
+    }
+};
+template <> struct Listed<VkPhysicalDeviceExtendedDynamicState2FeaturesEXT> {
+    static constexpr auto type = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTENDED_DYNAMIC_STATE_2_FEATURES_EXT;
+    using Chain = Types<>;
+    static void each(auto& c, auto& v) {
+        c(v.extendedDynamicState2, v.extendedDynamicState2LogicOp, v.extendedDynamicState2PatchControlPoints);
+    }
+};
 template <> struct Listed<VkPhysicalDeviceExtendedDynamicState3FeaturesEXT> {
     static constexpr auto type = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTENDED_DYNAMIC_STATE_3_FEATURES_EXT;
     using Chain = Types<>;
@@ -3451,6 +3476,13 @@ template <> struct Listed<VkPhysicalDeviceWorkgroupMemoryExplicitLayoutFeaturesK
     static void each(auto& c, auto& v) {
         c(v.workgroupMemoryExplicitLayout, v.workgroupMemoryExplicitLayoutScalarBlockLayout);
         c(v.workgroupMemoryExplicitLayout8BitAccess, v.workgroupMemoryExplicitLayout16BitAccess);
+    }
+};
+template <> struct Listed<VkPhysicalDevice4444FormatsFeaturesEXT> {
+    static constexpr auto type = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_4444_FORMATS_FEATURES_EXT;
+    using Chain = Types<>;
+    static void each(auto& c, auto& v) {
+        c(v.formatA4R4G4B4, v.formatA4B4G4R4);
     }
 };
 template <> struct Listed<VkPhysicalDeviceShaderImageAtomicInt64FeaturesEXT> {
