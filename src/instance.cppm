@@ -205,7 +205,8 @@ void carry(command::vkGetPhysicalDeviceImageFormatProperties2& c) {
     plainly(c);
 }
 void carry(command::vkGetPhysicalDeviceExternalBufferProperties& c) {
-    c.pExternalBufferProperties->externalMemoryProperties = {.compatibleHandleTypes = c.pExternalBufferInfo->handleType};
+    auto& p = c.pExternalBufferProperties->externalMemoryProperties = {};
+    p.compatibleHandleTypes = c.pExternalBufferInfo->handleType;
 }
 void carry(command::vkGetPhysicalDeviceExternalFenceProperties& c) {
     auto& p = *c.pExternalFenceProperties;
