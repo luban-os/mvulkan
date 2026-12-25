@@ -8,6 +8,8 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: '41 17 * * *'    # Khronos' conformance tests (the job `conformance`)
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -19,6 +21,7 @@ env:
 
 jobs:
   lint:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -116,3 +119,21 @@ jobs:
           grep -E ', 0 failed, 0 skipped' image.txt || { echo "::error::a case was skipped with a card here"; exit 1; }
       - name: The example
         run: cd examples/cards && mcpp run
+
+  # A sample of Khronos' conformance tests, another each night: what passes by lavapipe itself has to pass by mvulkan over it.
+  conformance:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            target/conformance/build/external/vulkancts/modules/vulkan
+            target/conformance/lists
+          key: conformance-${{ hashFiles('tools/conformance/conformance.sh') }}
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - run: bash tools/ci/tools.sh mcpp
+      - run: bash tools/ci/card.sh
+      - run: tools/conformance/conformance.sh --of 100 --seed "$GITHUB_RUN_NUMBER"

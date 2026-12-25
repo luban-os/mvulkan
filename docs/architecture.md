@@ -67,6 +67,8 @@ A frame of an image that draws:
 ## Limits
 
 - Pictures are not shown in a window yet: a program reads them back, or shows them by another way.
+- Extensions are those Mesa's format has names for. Ray tracing, shader objects, several draws in one call and descriptor
+  buffers are not among them, and a program is told so.
 - Copies between an image and a program's memory without a buffer (`hostImageCopy`), and sharing with another program outside
   of Vulkan, are not offered.
 - A program's allocation callbacks are not called, and layers are not loaded: they lie above a driver.

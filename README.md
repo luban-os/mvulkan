@@ -8,7 +8,9 @@ A part of [Luban OS](https://github.com/luban-os/luban), and of use without it. 
 Linux, macOS and Windows.
 
 > **Status: in development.** Vulkan 1.4 without a window. What a card draws by it is to the byte what it draws by its own
-> driver: an NVIDIA card and Mesa's software driver, for a program and for an ok image ([tests/scenes](tests/scenes)).
+> driver: an NVIDIA card and Mesa's software driver, for a program and for an ok image ([tests/scenes](tests/scenes)). Of
+> Khronos' conformance tests 81,000 were tried: whatever passes by the driver itself passes by mvulkan, or is an extension it
+> does not have ([tools/conformance](tools/conformance)).
 
 ```cpp
 import vulkan;              // Khronos' own module

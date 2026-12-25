@@ -30,6 +30,8 @@
 
 - Tests are mcpplibs.mtest programs (`tests/unit`, and `tests/driver` for what needs a card); a case names the requirement of `tests/ledgers/` it meets with
   `clause{"ID"}`.
+- `tools/conformance` compares Khronos' conformance tests by a card's own driver and by mvulkan; the nightly job takes another
+  sample each time. What it finds gets a case of its own in `tests/driver`.
 - One image for each processor is built once and runs on Linux, macOS and Windows (`.github/workflows/ci.yml`).
 - Each package has a `README.md` of at most 50 lines. `docs/` states what is implemented, in declarative sentences; what is
   planned is not in it.
