@@ -1,0 +1,19 @@
+# mvulkan as a driver Khronos' loader finds: a shared library and its manifest, for programs built for their system.
+[package]
+namespace   = "luban"
+name        = "mvulkan-icd"
+version     = "0.1.0"
+description = "mvulkan as an installable client driver of Vulkan's loader"
+license     = "Apache-2.0"
+repo        = "https://github.com/luban-os/mvulkan"
+mcpp        = ">=2026.12.13.1"
+
+[targets.vulkan_mvulkan]
+kind = "shared"
+
+[build]
+sources = ["src/icd.cpp"]
+
+[dependencies]
+luban.mvulkan         = { path = "../.." }
+compat.vulkan-headers = "1.4.357.0"

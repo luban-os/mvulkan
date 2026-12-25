@@ -1,0 +1,13 @@
+# mvulkan's requirements ([ledger.requirements] of mtest.toml): a case meets one by stating its clause and passing.
+
+# every command and its reply are read as they were written; against Mesa's own coder tools/compare says so
+VENUS-ROUND
+
+# of what a command has yet to be given only the shape goes, and the reply brings the rest into the caller's structs
+VENUS-SHAPE
+
+# a struct in a chain that the other side has no name for is passed over by the one that writes
+VENUS-CHAIN
+
+# whatever the bytes are, reading them ends, within them and within the memory it was given
+VENUS-UNTRUSTED

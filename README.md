@@ -7,21 +7,27 @@ A part of [Luban OS](https://github.com/luban-os/luban), and of use without it. 
 [openkal](https://github.com/openkal-org/openkal) and [openhal](https://github.com/openlifa/openhal): one image runs on
 Linux, macOS and Windows.
 
-> **Status: being built.** Nothing here draws yet. What it rests on was measured: over a real card the pixels are those
-> of a direct call, and a frame of a thousand draws takes a third of a millisecond longer.
+> **Status: in development.** Vulkan 1.4, with pictures shown in a window the program gives. What a card draws by it is to the byte what it draws by its own
+> driver: an NVIDIA card and Mesa's software driver, for a program and for an ok image ([tests/scenes](tests/scenes)). In
+> a sample of 75,769 of Khronos' conformance tests, whatever passes by the driver itself passes by mvulkan, or asks for an
+> extension it does not have ([tools/conformance](tools/conformance)).
 
 ```cpp
-import vulkan;      // Khronos' own module; the program is the same with mvulkan and with a system's driver
+import vulkan;              // Khronos' own module
+import luban.mvulkan;
 
-auto instance = vk::raii::Context{}.createInstance({});
+vk::detail::DispatchLoaderDynamic of(luban::mvulkan::get_instance_proc_addr);
+auto instance = vk::createInstanceUnique({}, nullptr, of);      // from here on it is Vulkan (examples/cards)
 ```
 
 | Part | What it is |
 |---|---|
-| `luban.mvulkan` | the driver: Vulkan's C functions over openhal's `gpu` |
+| `luban.mvulkan` | the driver: Vulkan's functions over openhal's `gpu` ([architecture](docs/architecture.md)) |
 | `luban.venus` (`modules/venus`) | Vulkan's commands as bytes, made from Khronos' registry; both ends use it |
 
-The provider is `openhal-gpu` of [ohal](https://github.com/luban-os/ohal), a program built for its system.
+The provider is `openhal-gpu` of [ohal](https://github.com/luban-os/ohal), a program built for its system. The first instance
+starts it: the one `OPENHAL_GPU` names, or the one beside the program or on `PATH`. `OPENHAL_GPU=local:<path>` connects
+instead to whoever gives cards there, as luban does for a run.
 
 ## What it is not
 
@@ -33,7 +39,7 @@ The provider is `openhal-gpu` of [ohal](https://github.com/luban-os/ohal), a pro
 
 ```bash
 xlings install                          # the tools of .xlings.json
-mcpp test --workspace                   # natively
+mcpp test --workspace                   # OPENHAL_GPU names a provider for what needs a card
 ```
 
 ## License

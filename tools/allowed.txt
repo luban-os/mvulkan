@@ -1,0 +1,31 @@
+# What this repository may import and depend on (AGENTS.md, tools/lint.py): the standards and general libraries. Never
+# ohal, whose provider is reached by a connection, and never luban, subos, mvm or xfs.
+import std
+import std.*
+import mcpplibs.*
+import openkal
+import openkal.*
+import openhal
+import openhal.*
+depend mcpplibs.*
+depend openkal
+depend openkal-*
+depend openlifa.openhal
+
+# Vulkan's structs and constants are a header.
+header vulkan/vulkan_core.h
+depend compat.vulkan-headers
+# What Khronos' loader asks of a driver is one as well.
+header vulkan/vk_icd.h
+
+# Mesa's coder, and a program that holds luban.venus against it.
+apart tools/compare
+
+# Programs beside the system's own driver: what it draws, how long that takes, and an example with Khronos' module.
+in tools/direct
+depend compat.vulkan
+in tools/measure
+depend compat.vulkan
+in examples/cards
+import vulkan
+depend khronos.vulkan-hpp

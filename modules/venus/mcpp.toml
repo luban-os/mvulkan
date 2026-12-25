@@ -1,0 +1,20 @@
+# luban.venus: Vulkan's commands and structs as bytes, as both ends of openhal's `gpu` need them: the driver
+# (luban.mvulkan) and the provider (ohal's openhal-gpu). The standard library and Khronos' headers only.
+[package]
+namespace   = "luban"
+name        = "venus"
+version     = "0.1.0"
+description = "Vulkan's commands as bytes, in the format of Mesa's Venus"
+license     = "Apache-2.0"
+repo        = "https://github.com/luban-os/mvulkan"
+mcpp        = ">=2026.12.13.1"
+
+[targets.venus]
+kind = "lib"
+
+[build]
+sources = ["src/*.cppm", "src/generated/*.cppm"]
+
+[dependencies]
+# Made from the registry of this version (tools/generate); no other has the same structs.
+compat.vulkan-headers = "1.4.357.0"

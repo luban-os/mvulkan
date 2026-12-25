@@ -1,0 +1,17 @@
+# What the tests share, and tools/compare: commands made up at random, as the lists of luban.venus say.
+[package]
+namespace   = "luban"
+name        = "mvulkan-test-support"
+version     = "0.1.0"
+description = "Vulkan's commands made up at random"
+license     = "Apache-2.0"
+
+[targets.mvulkan-test-support]
+kind = "lib"
+
+[build]
+sources = ["support.cppm"]
+
+[dependencies]
+luban.venus = { path = "../../modules/venus" }
+compat.vulkan-headers = "1.4.357.0"

@@ -1,0 +1,145 @@
+name: CI
+
+# One image for each processor, built once on Linux; the same bytes run on every system (AGENTS.md).
+# The job `native` builds for Linux itself and judges the requirements of tests/ledgers.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '41 17 * * *'    # Khronos' conformance tests (the job `conformance`)
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  XLINGS_NON_INTERACTIVE: '1'
+  GITHUB_TOKEN: ${{ github.token }}
+
+jobs:
+  lint:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -I tools/lint.py --self-test
+
+  native:
+    needs: lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash tools/ci/tools.sh mcpp mtest okrun
+      - run: mcpp build --workspace
+      - name: Test
+        run: mtest run --set full --group "$GITHUB_RUN_ID" --report-json target/mtest/report.json --md target/mtest/report.md
+      - name: Gate (failures and requirements)
+        run: mtest gate --set full --group "$GITHUB_RUN_ID"
+      - name: Report
+        if: always()
+        run: if [ -f target/mtest/report.md ]; then cat target/mtest/report.md >> "$GITHUB_STEP_SUMMARY"; fi
+
+  compare:
+    name: compare (with Mesa's coder)
+    needs: lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash tools/ci/tools.sh mcpp
+      - run: bash tools/compare/compare.sh 400 "$GITHUB_RUN_NUMBER"
+
+  images:
+    name: images (built once)
+    needs: lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash tools/ci/tools.sh mcpp
+      - run: bash tools/ci/images.sh out
+      - uses: actions/upload-artifact@v4
+        with: { name: images, path: out/, retention-days: 7 }
+
+  run:
+    name: run (${{ matrix.host }})
+    needs: images
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { host: linux-x86_64,   os: ubuntu-24.04,     arch: x86_64 }
+          - { host: linux-aarch64,  os: ubuntu-24.04-arm, arch: aarch64 }
+          - { host: macos-aarch64,  os: macos-15,         arch: aarch64 }
+          - { host: windows-x86_64, os: windows-2025,     arch: x86_64 }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: images, path: out }
+      - run: bash tools/ci/tools.sh okrun
+      - run: bash tools/ci/run.sh out/${{ matrix.arch }}
+
+  # The driver with a card behind ohal's provider: Mesa's lavapipe, which is one in software, and on macOS the machine's own by
+  # MoltenVK. Natively and as an image, what it draws is compared with what the same card's own driver draws.
+  draw:
+    name: draw (${{ matrix.host }})
+    needs: images
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { host: linux-x86_64,   system: linux-gpu,   os: ubuntu-24.04, arch: x86_64 }    # on arm64 the provider has no loader yet
+          - { host: macos-aarch64,  system: macos-gpu,   os: macos-15,     arch: aarch64 }
+          - { host: windows-x86_64, system: windows-gpu, os: windows-2025, arch: x86_64 }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: images, path: out }
+      - run: bash tools/ci/tools.sh mcpp mtest okrun
+      - run: bash tools/ci/card.sh
+      - run: mcpp test --workspace --no-run
+      - name: Natively
+        run: |
+          set -o pipefail
+          MTEST_HOST=${{ matrix.system }} mtest run --set full --program '*driver' --group "$GITHUB_RUN_ID-gpu" | tee run.txt
+          grep -E '^run .* 0 skipped' run.txt || { echo "::error::a case was skipped with a card here"; exit 1; }
+          MTEST_HOST=${{ matrix.system }} mtest gate --set full --group "$GITHUB_RUN_ID-gpu"
+      - name: As an image
+        run: |
+          set -o pipefail
+          chmod +x out/${{ matrix.arch }}/driver.oke; okrun out/${{ matrix.arch }}/driver.oke | tee image.txt
+          grep -E ', 0 failed, 0 skipped' image.txt || { echo "::error::a case was skipped with a card here"; exit 1; }
+      - name: The example
+        run: cd examples/cards && mcpp run
+
+  # A sample of Khronos' conformance tests, another each night: what passes by lavapipe itself has to pass by mvulkan over it.
+  conformance:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            target/conformance/build/external/vulkancts/modules/vulkan
+            target/conformance/lists
+          key: conformance-${{ hashFiles('tools/conformance/conformance.sh') }}
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - run: bash tools/ci/tools.sh mcpp
+      - run: bash tools/ci/card.sh
+      - run: tools/conformance/conformance.sh --of 100 --seed "$GITHUB_RUN_NUMBER"

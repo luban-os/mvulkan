@@ -1,0 +1,54 @@
+# mvulkan: a Vulkan driver that belongs to no platform (README.md). The root is the library `luban.mvulkan` and its tests.
+[package]
+namespace   = "luban"
+name        = "mvulkan"
+version     = "0.1.0"
+description = "A Vulkan driver over openkal and openhal, with the card behind a provider"
+license     = "Apache-2.0"
+repo        = "https://github.com/luban-os/mvulkan"
+
+[workspace]
+members = ["modules/venus", "modules/icd"]
+
+[workspace.package]
+mcpp = ">=2026.12.13.1"
+
+# One toolchain everywhere, the one that also builds ok images.
+[workspace.toolchain]
+default = "llvm@23.1.3"
+
+[targets.mvulkan]
+kind = "lib"
+
+[build]
+sources = ["src/*.cppm"]
+
+[test]
+programs = "directory"
+discover = ["tests/**/*.cpp", "!tests/support/**", "!tests/scenes/**"]
+
+[dependencies]
+luban.venus = { path = "modules/venus" }
+compat.vulkan-headers = "1.4.357.0"
+openlifa.openhal  = { git = "https://github.com/openlifa/openhal.git", rev = "f01f88cf97e794fbd82ccd961399808d0504c94a" }   # 0.6.0, until it is indexed
+mcpplibs.openkal  = ">=0.27.1, <0.28.0"
+mcpplibs.os       = "0.4.23"
+
+# Natively openkal is this system's; an image has the one its loader brings.
+[target.linux.dependencies]
+mcpplibs.openkal-linux = ">=0.28.6, <0.29.0"
+[target.macos.dependencies]
+mcpplibs.openkal-macos = ">=0.25.2, <0.26.0"
+[target.windows.dependencies]
+mcpplibs.openkal-windows = ">=0.24.3, <0.25.0"
+
+# The images' C library, runner and implementations: the group that holds openkal 0.27.4.
+[target.'cfg(os = "openkal")']
+platform = "openkal-platform@0.33.14"
+
+[dev-dependencies]
+mcpplibs.mtest = "0.11.6"
+# What the test programs share (tests/support).
+luban.mvulkan-test-support = { path = "tests/support" }
+# What they draw (tests/scenes).
+luban.mvulkan-test-scenes = { path = "tests/scenes" }
