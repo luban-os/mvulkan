@@ -63,6 +63,7 @@ struct Command_buffer : Object {
     Device*                device { nullptr };
     VkCommandBufferLevel   level { VK_COMMAND_BUFFER_LEVEL_PRIMARY };
     std::vector<std::byte> commands;    // what was recorded and is not sent yet
+    std::uint64_t          began { 0 }; // of `Recordings`, while it is being recorded
 };
 
 // Memory of a card a program may map.
@@ -100,6 +101,37 @@ private:
     std::unordered_map<std::uint64_t, T> all_;
 };
 
+// Which command buffers are being recorded, by when they began: what one of them names has to stay until all it recorded is sent.
+class Recordings {
+public:
+    std::uint64_t begin() {
+        const std::lock_guard lock(mutex_);
+        open_.insert(++clock_);
+        return clock_;
+    }
+    // One has ended, or none (0). Those that were put off and that no recording can name any more.
+    std::vector<VkPipelineLayout> end(std::uint64_t began) {
+        const std::lock_guard lock(mutex_);
+        open_.erase(began);
+        std::vector<VkPipelineLayout> out;
+        while (!off_.empty() && (open_.empty() || off_.front().first < *open_.begin())) {
+            out.push_back(off_.front().second);
+            off_.pop_front();
+        }
+        return out;
+    }
+    void put_off(VkPipelineLayout layout) {
+        const std::lock_guard lock(mutex_);
+        off_.emplace_back(clock_, layout);
+    }
+
+private:
+    std::mutex                                             mutex_;
+    std::uint64_t                                          clock_ { 0 };
+    std::set<std::uint64_t>                                open_;
+    std::deque<std::pair<std::uint64_t, VkPipelineLayout>> off_;
+};
+
 struct Subpass { bool color, depth; };
 using Command_buffers = std::vector<std::unique_ptr<Command_buffer>>;
 
@@ -111,6 +143,8 @@ struct Device : Object {
     Kept<Memory>                        memories;
     Kept<Command_buffers>               pools;          // the command buffers of each pool
     Kept<std::monostate>                samplers;       // those there are: a descriptor may name one that has no meaning
+    Recordings                          recordings;
+    Kept<std::uint32_t>                 queries;        // how many values a query of each pool has
     Kept<std::vector<Subpass>>          passes;         // which attachments each subpass of a render pass has
 };
 

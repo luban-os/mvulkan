@@ -28,6 +28,7 @@ import luban.mvulkan.device;
 import luban.mvulkan.instance;
 import luban.mvulkan.memory;
 import luban.mvulkan.pipelines;
+import luban.mvulkan.queries;
 import luban.mvulkan.recording;
 
 namespace luban::mvulkan {

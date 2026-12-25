@@ -1723,7 +1723,8 @@ template <> struct Listed<VkPipelineRenderingCreateInfo> {
 };
 template <> struct Listed<VkRenderingInfo> {
     static constexpr auto type = VK_STRUCTURE_TYPE_RENDERING_INFO;
-    using Chain = Types<VkDeviceGroupRenderPassBeginInfo, VkMultisampledRenderToSingleSampledInfoEXT>;
+    using Chain = Types<VkDeviceGroupRenderPassBeginInfo, VkMultisampledRenderToSingleSampledInfoEXT,
+        VkRenderingFragmentShadingRateAttachmentInfoKHR>;
     static void each(auto& c, auto& v) {
         c(v.flags, v.renderArea, v.layerCount, v.viewMask);
         c.length(v.colorAttachmentCount);
@@ -1734,7 +1735,7 @@ template <> struct Listed<VkRenderingInfo> {
 };
 template <> struct Listed<VkRenderingAttachmentInfo> {
     static constexpr auto type = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
-    using Chain = Types<>;
+    using Chain = Types<VkAttachmentFeedbackLoopInfoEXT>;
     static void each(auto& c, auto& v) {
         c(v.imageView, v.imageLayout, v.resolveMode, v.resolveImageView, v.resolveImageLayout, v.loadOp, v.storeOp);
         c(v.clearValue);
@@ -3734,6 +3735,13 @@ template <> struct Listed<VkPhysicalDeviceFragmentShaderBarycentricPropertiesKHR
         c(v.triStripVertexOrderIndependentOfProvokingVertex);
     }
 };
+template <> struct Listed<VkRenderingFragmentShadingRateAttachmentInfoKHR> {
+    static constexpr auto type = VK_STRUCTURE_TYPE_RENDERING_FRAGMENT_SHADING_RATE_ATTACHMENT_INFO_KHR;
+    using Chain = Types<>;
+    static void each(auto& c, auto& v) {
+        c(v.imageView, v.imageLayout, v.shadingRateAttachmentTexelSize);
+    }
+};
 template <> struct Listed<VkPhysicalDeviceImageViewMinLodFeaturesEXT> {
     static constexpr auto type = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_IMAGE_VIEW_MIN_LOD_FEATURES_EXT;
     using Chain = Types<>;
@@ -3802,6 +3810,13 @@ template <> struct Listed<VkPhysicalDeviceAttachmentFeedbackLoopLayoutFeaturesEX
     using Chain = Types<>;
     static void each(auto& c, auto& v) {
         c(v.attachmentFeedbackLoopLayout);
+    }
+};
+template <> struct Listed<VkAttachmentFeedbackLoopInfoEXT> {
+    static constexpr auto type = VK_STRUCTURE_TYPE_ATTACHMENT_FEEDBACK_LOOP_INFO_EXT;
+    using Chain = Types<>;
+    static void each(auto& c, auto& v) {
+        c(v.feedbackLoopEnable);
     }
 };
 template <> struct Listed<VkDepthBiasInfoEXT> {

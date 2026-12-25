@@ -108,4 +108,36 @@ VkResult listed(std::span<const T> all, std::uint32_t& count, T* into) {
     return count < all.size() ? VK_INCOMPLETE : VK_SUCCESS;
 }
 
+// The chain of a Base without its structs of one type, for one call: copies, for a program's own is not to be changed.
+template <class Base>
+class Without {
+public:
+    Without(const void* chain, VkStructureType type) {
+        auto** end = &first_;
+        for (auto* at = static_cast<const VkBaseInStructure*>(chain); at; at = at->pNext) {
+            auto* const copy = at->sType == type ? nullptr : copied(at, typename venus::Listed<Base>::Chain{});
+            if (!copy) continue;    // or of a kind nobody here knows, which is not sent either
+            copy->pNext = nullptr;
+            *end        = copy;
+            end         = &copy->pNext;
+        }
+    }
+    const void* next() const { return first_; }
+
+private:
+    template <class... S>
+    VkBaseOutStructure* copied(const VkBaseInStructure* at, venus::Types<S...>) {
+        void*      copy = nullptr;
+        const auto copy_as = [&]<class T>(venus::Types<T>) {
+            if (at->sType != venus::Listed<T>::type) return false;
+            std::memcpy(copy = kept_.take(sizeof(T)), at, sizeof(T));
+            return true;
+        };
+        static_cast<void>((copy_as(venus::Types<S>{}) || ...));
+        return static_cast<VkBaseOutStructure*>(copy);
+    }
+    venus::Arena        kept_;
+    VkBaseOutStructure* first_ { nullptr };
+};
+
 }  // namespace luban::mvulkan

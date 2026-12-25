@@ -23,7 +23,7 @@ template <class S> struct Listed;
 template <class U> struct Cases;
 // A handle: the kind of object it names (`type`).
 template <class H> struct Object;
-template <class...> struct Types {};
+template <class... T> struct Types { static constexpr int kCount = sizeof...(T); };
 
 template <class T> concept Handle = requires { Object<std::remove_const_t<T>>::type; };
 template <class T> concept Struct = requires { typename Listed<std::remove_const_t<T>>::Chain; };
@@ -336,8 +336,6 @@ public:
     }
 
 private:
-    static constexpr int kLongestChain = 64;
-
     template <class T> std::remove_const_t<T>* make(std::uint64_t n) {
         using M = std::remove_const_t<T>;
         void* const at = n > std::numeric_limits<std::uint32_t>::max() || !good() ? nullptr : arena_.take(static_cast<std::size_t>(n) * sizeof(M));
@@ -356,7 +354,8 @@ private:
         if (number<std::uint64_t>() == 0) return nullptr;
         const auto type = number<std::int32_t>();
         void*      made = nullptr;
-        if (depth == kLongestChain || !link<Base>(type, depth, made, typename Listed<Base>::Chain{})) bad();
+        // Each kind of struct is in a chain once at most.
+        if (depth == Listed<Base>::Chain::kCount || !link<Base>(type, depth, made, typename Listed<Base>::Chain{})) bad();
         return made;
     }
     template <class Base, class... S> bool link(std::int32_t type, int depth, void*& made, Types<S...>) {

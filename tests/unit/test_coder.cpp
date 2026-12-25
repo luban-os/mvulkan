@@ -129,6 +129,34 @@ UTest Coder__AStructNobodyKnowsIsPassedOver{"Coder.AStructNobodyKnowsIsPassedOve
 }};
 
 // What is sent is not trusted: whatever the bytes are, a reader ends, within them and within its arena.
+UTest Coder__AChainOfEveryKindThereIs{"Coder.AChainOfEveryKindThereIs", clause{"VENUS-CHAIN"}, [] {
+    // Every struct of features in one chain, as a program asks for all there is to know at once.
+    luban::venus::Arena                     from, to;
+    VkPhysicalDeviceFeatures2 all{.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2};
+    int                       kinds = 0;
+    [&]<class... S>(luban::venus::Types<S...>) {
+        const auto link = [&]<class T>(luban::venus::Types<T>) {
+            auto* one  = static_cast<T*>(from.take(sizeof(T)));
+            one->sType = luban::venus::Listed<T>::type;
+            one->pNext = std::exchange(all.pNext, one);
+            ++kinds;
+        };
+        (link(luban::venus::Types<S>{}), ...);
+    }(luban::venus::Listed<VkPhysicalDeviceFeatures2>::Chain{});
+    expect(kinds > 64);
+    Ids                                   ids;
+    std::vector<std::byte>                bytes;
+    luban::venus::command::vkGetPhysicalDeviceFeatures2 c{.physicalDevice = ids.find<VkPhysicalDevice>(1), .pFeatures = &all};
+    luban::venus::Writer(bytes, ids).command(c);
+    luban::venus::Reader in(bytes, to, ids);
+    in.head();
+    const auto read = in.command<luban::venus::command::vkGetPhysicalDeviceFeatures2>();
+    expect(fatal(in.good() && in.left() == 0));
+    int found = 0;
+    for (auto* at = static_cast<const VkBaseInStructure*>(read.pFeatures->pNext); at; at = at->pNext) ++found;
+    expect(eq(found, kinds));
+}};
+
 UTest Coder__RandomInputReachesNothingOutside{"Coder.RandomInputReachesNothingOutside", clause{"VENUS-UNTRUSTED"}, [] {
     std::mt19937_64 random{13};
     int             refused = 0, read_all = 0;

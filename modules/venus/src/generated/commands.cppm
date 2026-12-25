@@ -3338,6 +3338,27 @@ struct vkCmdDrawMeshTasksIndirectEXT {
         return vk.vkCmdDrawMeshTasksIndirectEXT && (vk.vkCmdDrawMeshTasksIndirectEXT(a.commandBuffer, a.buffer, a.offset, a.drawCount, a.stride), true);
     }
 };
+struct vkCmdDrawMeshTasksIndirectCountEXT {
+    static constexpr std::int32_t kNumber = 334;
+    static constexpr bool kAnswers = false;
+    VkCommandBuffer commandBuffer {};
+    VkBuffer buffer {};
+    VkDeviceSize offset {};
+    VkBuffer countBuffer {};
+    VkDeviceSize countBufferOffset {};
+    uint32_t maxDrawCount {};
+    uint32_t stride {};
+    static void each(auto& c, auto& a) {
+        c.in([&] {
+            c(a.commandBuffer, a.buffer, a.offset, a.countBuffer, a.countBufferOffset, a.maxDrawCount, a.stride);
+        });
+    }
+    using Function = PFN_vkCmdDrawMeshTasksIndirectCountEXT;
+    static constexpr const char* kName = "vkCmdDrawMeshTasksIndirectCountEXT";
+    static bool call(const auto& vk, vkCmdDrawMeshTasksIndirectCountEXT& a) {
+        return vk.vkCmdDrawMeshTasksIndirectCountEXT && (vk.vkCmdDrawMeshTasksIndirectCountEXT(a.commandBuffer, a.buffer, a.offset, a.countBuffer, a.countBufferOffset, a.maxDrawCount, a.stride), true);
+    }
+};
 struct vkGetBufferOpaqueCaptureAddress {
     static constexpr std::int32_t kNumber = 176;
     static constexpr bool kAnswers = true;
@@ -3689,6 +3710,20 @@ struct vkCmdSetPrimitiveRestartEnable {
         return vk.vkCmdSetPrimitiveRestartEnable && (vk.vkCmdSetPrimitiveRestartEnable(a.commandBuffer, a.primitiveRestartEnable), true);
     }
 };
+struct vkCmdSetTessellationDomainOriginEXT {
+    static constexpr std::int32_t kNumber = 256;
+    static constexpr bool kAnswers = false;
+    VkCommandBuffer commandBuffer {};
+    VkTessellationDomainOrigin domainOrigin {};
+    static void each(auto& c, auto& a) {
+        c.in([&] { c(a.commandBuffer, a.domainOrigin); });
+    }
+    using Function = PFN_vkCmdSetTessellationDomainOriginEXT;
+    static constexpr const char* kName = "vkCmdSetTessellationDomainOriginEXT";
+    static bool call(const auto& vk, vkCmdSetTessellationDomainOriginEXT& a) {
+        return vk.vkCmdSetTessellationDomainOriginEXT && (vk.vkCmdSetTessellationDomainOriginEXT(a.commandBuffer, a.domainOrigin), true);
+    }
+};
 struct vkCmdSetDepthClampEnableEXT {
     static constexpr std::int32_t kNumber = 257;
     static constexpr bool kAnswers = false;
@@ -3950,6 +3985,34 @@ struct vkCmdSetProvokingVertexModeEXT {
     static constexpr const char* kName = "vkCmdSetProvokingVertexModeEXT";
     static bool call(const auto& vk, vkCmdSetProvokingVertexModeEXT& a) {
         return vk.vkCmdSetProvokingVertexModeEXT && (vk.vkCmdSetProvokingVertexModeEXT(a.commandBuffer, a.provokingVertexMode), true);
+    }
+};
+struct vkCmdSetLineRasterizationModeEXT {
+    static constexpr std::int32_t kNumber = 274;
+    static constexpr bool kAnswers = false;
+    VkCommandBuffer commandBuffer {};
+    VkLineRasterizationMode lineRasterizationMode {};
+    static void each(auto& c, auto& a) {
+        c.in([&] { c(a.commandBuffer, a.lineRasterizationMode); });
+    }
+    using Function = PFN_vkCmdSetLineRasterizationModeEXT;
+    static constexpr const char* kName = "vkCmdSetLineRasterizationModeEXT";
+    static bool call(const auto& vk, vkCmdSetLineRasterizationModeEXT& a) {
+        return vk.vkCmdSetLineRasterizationModeEXT && (vk.vkCmdSetLineRasterizationModeEXT(a.commandBuffer, a.lineRasterizationMode), true);
+    }
+};
+struct vkCmdSetLineStippleEnableEXT {
+    static constexpr std::int32_t kNumber = 275;
+    static constexpr bool kAnswers = false;
+    VkCommandBuffer commandBuffer {};
+    VkBool32 stippledLineEnable {};
+    static void each(auto& c, auto& a) {
+        c.in([&] { c(a.commandBuffer, a.stippledLineEnable); });
+    }
+    using Function = PFN_vkCmdSetLineStippleEnableEXT;
+    static constexpr const char* kName = "vkCmdSetLineStippleEnableEXT";
+    static bool call(const auto& vk, vkCmdSetLineStippleEnableEXT& a) {
+        return vk.vkCmdSetLineStippleEnableEXT && (vk.vkCmdSetLineStippleEnableEXT(a.commandBuffer, a.stippledLineEnable), true);
     }
 };
 struct vkCmdSetDepthClipNegativeOneToOneEXT {
@@ -4750,31 +4813,32 @@ using All = Types<vkCreateInstance, vkDestroyInstance, vkEnumeratePhysicalDevice
     vkCmdBeginRenderPass2, vkCmdNextSubpass2, vkCmdEndRenderPass2, vkGetSemaphoreCounterValue, vkWaitSemaphores,
     vkSignalSemaphore, vkCmdDrawIndirectCount, vkCmdDrawIndexedIndirectCount, vkCmdBindTransformFeedbackBuffersEXT,
     vkCmdBeginTransformFeedbackEXT, vkCmdEndTransformFeedbackEXT, vkCmdBeginQueryIndexedEXT, vkCmdEndQueryIndexedEXT,
-    vkCmdDrawIndirectByteCountEXT, vkCmdDrawMeshTasksEXT, vkCmdDrawMeshTasksIndirectEXT, vkGetBufferOpaqueCaptureAddress,
-    vkGetBufferDeviceAddress, vkGetDeviceMemoryOpaqueCaptureAddress, vkCmdSetLineStipple,
-    vkGetPhysicalDeviceToolProperties, vkCmdSetCullMode, vkCmdSetFrontFace, vkCmdSetPrimitiveTopology,
-    vkCmdSetViewportWithCount, vkCmdSetScissorWithCount, vkCmdBindIndexBuffer2, vkCmdBindVertexBuffers2,
-    vkCmdSetDepthTestEnable, vkCmdSetDepthWriteEnable, vkCmdSetDepthCompareOp, vkCmdSetDepthBoundsTestEnable,
-    vkCmdSetStencilTestEnable, vkCmdSetStencilOp, vkCmdSetPatchControlPointsEXT, vkCmdSetRasterizerDiscardEnable,
-    vkCmdSetDepthBiasEnable, vkCmdSetLogicOpEXT, vkCmdSetPrimitiveRestartEnable, vkCmdSetDepthClampEnableEXT,
+    vkCmdDrawIndirectByteCountEXT, vkCmdDrawMeshTasksEXT, vkCmdDrawMeshTasksIndirectEXT,
+    vkCmdDrawMeshTasksIndirectCountEXT, vkGetBufferOpaqueCaptureAddress, vkGetBufferDeviceAddress,
+    vkGetDeviceMemoryOpaqueCaptureAddress, vkCmdSetLineStipple, vkGetPhysicalDeviceToolProperties, vkCmdSetCullMode,
+    vkCmdSetFrontFace, vkCmdSetPrimitiveTopology, vkCmdSetViewportWithCount, vkCmdSetScissorWithCount,
+    vkCmdBindIndexBuffer2, vkCmdBindVertexBuffers2, vkCmdSetDepthTestEnable, vkCmdSetDepthWriteEnable,
+    vkCmdSetDepthCompareOp, vkCmdSetDepthBoundsTestEnable, vkCmdSetStencilTestEnable, vkCmdSetStencilOp,
+    vkCmdSetPatchControlPointsEXT, vkCmdSetRasterizerDiscardEnable, vkCmdSetDepthBiasEnable, vkCmdSetLogicOpEXT,
+    vkCmdSetPrimitiveRestartEnable, vkCmdSetTessellationDomainOriginEXT, vkCmdSetDepthClampEnableEXT,
     vkCmdSetPolygonModeEXT, vkCmdSetRasterizationSamplesEXT, vkCmdSetSampleMaskEXT, vkCmdSetAlphaToCoverageEnableEXT,
     vkCmdSetAlphaToOneEnableEXT, vkCmdSetLogicOpEnableEXT, vkCmdSetColorBlendEnableEXT, vkCmdSetColorBlendEquationEXT,
     vkCmdSetColorWriteMaskEXT, vkCmdSetRasterizationStreamEXT, vkCmdSetConservativeRasterizationModeEXT,
     vkCmdSetExtraPrimitiveOverestimationSizeEXT, vkCmdSetDepthClipEnableEXT, vkCmdSetSampleLocationsEnableEXT,
-    vkCmdSetColorBlendAdvancedEXT, vkCmdSetProvokingVertexModeEXT, vkCmdSetDepthClipNegativeOneToOneEXT,
-    vkCreatePrivateDataSlot, vkDestroyPrivateDataSlot, vkSetPrivateData, vkGetPrivateData, vkCmdCopyBuffer2,
-    vkCmdCopyImage2, vkCmdBlitImage2, vkCmdCopyBufferToImage2, vkCmdCopyImageToBuffer2, vkCmdResolveImage2,
-    vkCmdSetFragmentShadingRateKHR, vkGetPhysicalDeviceFragmentShadingRatesKHR, vkCmdSetVertexInputEXT,
-    vkCmdSetColorWriteEnableEXT, vkCmdSetEvent2, vkCmdResetEvent2, vkCmdWaitEvents2, vkCmdPipelineBarrier2, vkQueueSubmit2,
-    vkCmdWriteTimestamp2, vkCopyImageToImage, vkTransitionImageLayout, vkCmdBeginRendering, vkCmdEndRendering,
-    vkGetImageSubresourceLayout2, vkCmdSetDepthBias2EXT, vkGetDeviceImageSubresourceLayout, vkUnmapMemory2,
-    vkGetPhysicalDeviceCooperativeMatrixPropertiesKHR, vkCmdBindDescriptorSets2, vkCmdPushConstants2,
-    vkCmdPushDescriptorSet2, vkCmdSetRenderingAttachmentLocations, vkCmdSetRenderingInputAttachmentIndices,
-    vkCmdSetDepthClampRangeEXT, vkSetReplyCommandStreamMESA, vkSeekReplyCommandStreamMESA, vkExecuteCommandStreamsMESA,
-    vkCreateRingMESA, vkDestroyRingMESA, vkNotifyRingMESA, vkWriteRingExtraMESA, vkGetMemoryResourcePropertiesMESA,
-    vkResetFenceResourceMESA, vkWaitSemaphoreResourceMESA, vkImportSemaphoreResourceMESA, vkSubmitVirtqueueSeqnoMESA,
-    vkWaitVirtqueueSeqnoMESA, vkWaitRingSeqnoMESA, vkCopyImageToMemoryMESA, vkCopyMemoryToImageMESA,
-    vkWriteSamplerDescriptorMESA, vkWriteResourceDescriptorMESA>;
+    vkCmdSetColorBlendAdvancedEXT, vkCmdSetProvokingVertexModeEXT, vkCmdSetLineRasterizationModeEXT,
+    vkCmdSetLineStippleEnableEXT, vkCmdSetDepthClipNegativeOneToOneEXT, vkCreatePrivateDataSlot, vkDestroyPrivateDataSlot,
+    vkSetPrivateData, vkGetPrivateData, vkCmdCopyBuffer2, vkCmdCopyImage2, vkCmdBlitImage2, vkCmdCopyBufferToImage2,
+    vkCmdCopyImageToBuffer2, vkCmdResolveImage2, vkCmdSetFragmentShadingRateKHR,
+    vkGetPhysicalDeviceFragmentShadingRatesKHR, vkCmdSetVertexInputEXT, vkCmdSetColorWriteEnableEXT, vkCmdSetEvent2,
+    vkCmdResetEvent2, vkCmdWaitEvents2, vkCmdPipelineBarrier2, vkQueueSubmit2, vkCmdWriteTimestamp2, vkCopyImageToImage,
+    vkTransitionImageLayout, vkCmdBeginRendering, vkCmdEndRendering, vkGetImageSubresourceLayout2, vkCmdSetDepthBias2EXT,
+    vkGetDeviceImageSubresourceLayout, vkUnmapMemory2, vkGetPhysicalDeviceCooperativeMatrixPropertiesKHR,
+    vkCmdBindDescriptorSets2, vkCmdPushConstants2, vkCmdPushDescriptorSet2, vkCmdSetRenderingAttachmentLocations,
+    vkCmdSetRenderingInputAttachmentIndices, vkCmdSetDepthClampRangeEXT, vkSetReplyCommandStreamMESA,
+    vkSeekReplyCommandStreamMESA, vkExecuteCommandStreamsMESA, vkCreateRingMESA, vkDestroyRingMESA, vkNotifyRingMESA,
+    vkWriteRingExtraMESA, vkGetMemoryResourcePropertiesMESA, vkResetFenceResourceMESA, vkWaitSemaphoreResourceMESA,
+    vkImportSemaphoreResourceMESA, vkSubmitVirtqueueSeqnoMESA, vkWaitVirtqueueSeqnoMESA, vkWaitRingSeqnoMESA,
+    vkCopyImageToMemoryMESA, vkCopyMemoryToImageMESA, vkWriteSamplerDescriptorMESA, vkWriteResourceDescriptorMESA>;
 
 }  // namespace luban::venus::command
 
@@ -4973,6 +5037,7 @@ struct Functions {
     PFN_vkCmdDrawIndirectByteCountEXT vkCmdDrawIndirectByteCountEXT {};
     PFN_vkCmdDrawMeshTasksEXT vkCmdDrawMeshTasksEXT {};
     PFN_vkCmdDrawMeshTasksIndirectEXT vkCmdDrawMeshTasksIndirectEXT {};
+    PFN_vkCmdDrawMeshTasksIndirectCountEXT vkCmdDrawMeshTasksIndirectCountEXT {};
     PFN_vkGetBufferOpaqueCaptureAddress vkGetBufferOpaqueCaptureAddress {};
     PFN_vkGetBufferDeviceAddress vkGetBufferDeviceAddress {};
     PFN_vkGetDeviceMemoryOpaqueCaptureAddress vkGetDeviceMemoryOpaqueCaptureAddress {};
@@ -4996,6 +5061,7 @@ struct Functions {
     PFN_vkCmdSetDepthBiasEnable vkCmdSetDepthBiasEnable {};
     PFN_vkCmdSetLogicOpEXT vkCmdSetLogicOpEXT {};
     PFN_vkCmdSetPrimitiveRestartEnable vkCmdSetPrimitiveRestartEnable {};
+    PFN_vkCmdSetTessellationDomainOriginEXT vkCmdSetTessellationDomainOriginEXT {};
     PFN_vkCmdSetDepthClampEnableEXT vkCmdSetDepthClampEnableEXT {};
     PFN_vkCmdSetPolygonModeEXT vkCmdSetPolygonModeEXT {};
     PFN_vkCmdSetRasterizationSamplesEXT vkCmdSetRasterizationSamplesEXT {};
@@ -5013,6 +5079,8 @@ struct Functions {
     PFN_vkCmdSetSampleLocationsEnableEXT vkCmdSetSampleLocationsEnableEXT {};
     PFN_vkCmdSetColorBlendAdvancedEXT vkCmdSetColorBlendAdvancedEXT {};
     PFN_vkCmdSetProvokingVertexModeEXT vkCmdSetProvokingVertexModeEXT {};
+    PFN_vkCmdSetLineRasterizationModeEXT vkCmdSetLineRasterizationModeEXT {};
+    PFN_vkCmdSetLineStippleEnableEXT vkCmdSetLineStippleEnableEXT {};
     PFN_vkCmdSetDepthClipNegativeOneToOneEXT vkCmdSetDepthClipNegativeOneToOneEXT {};
     PFN_vkCreatePrivateDataSlot vkCreatePrivateDataSlot {};
     PFN_vkDestroyPrivateDataSlot vkDestroyPrivateDataSlot {};
@@ -5243,6 +5311,7 @@ struct Functions {
         find(186, vkCmdDrawIndirectByteCountEXT);
         find(332, vkCmdDrawMeshTasksEXT);
         find(333, vkCmdDrawMeshTasksIndirectEXT);
+        find(334, vkCmdDrawMeshTasksIndirectCountEXT);
         find(176, vkGetBufferOpaqueCaptureAddress);
         find(175, vkGetBufferDeviceAddress);
         find(177, vkGetDeviceMemoryOpaqueCaptureAddress);
@@ -5266,6 +5335,7 @@ struct Functions {
         find(228, vkCmdSetDepthBiasEnable);
         find(234, vkCmdSetLogicOpEXT);
         find(229, vkCmdSetPrimitiveRestartEnable);
+        find(256, vkCmdSetTessellationDomainOriginEXT);
         find(257, vkCmdSetDepthClampEnableEXT);
         find(258, vkCmdSetPolygonModeEXT);
         find(259, vkCmdSetRasterizationSamplesEXT);
@@ -5283,6 +5353,8 @@ struct Functions {
         find(271, vkCmdSetSampleLocationsEnableEXT);
         find(272, vkCmdSetColorBlendAdvancedEXT);
         find(273, vkCmdSetProvokingVertexModeEXT);
+        find(274, vkCmdSetLineRasterizationModeEXT);
+        find(275, vkCmdSetLineStippleEnableEXT);
         find(276, vkCmdSetDepthClipNegativeOneToOneEXT);
         find(197, vkCreatePrivateDataSlot);
         find(198, vkDestroyPrivateDataSlot);

@@ -17,7 +17,6 @@ inline void carry(command::vkQueueWaitIdle& c) { wait(c); }
 inline void carry(command::vkDeviceWaitIdle& c) { wait(c); }
 inline void carry(command::vkWaitForFences& c) { c.timeout ? wait(c) : plainly(c); }
 inline void carry(command::vkWaitSemaphores& c) { c.timeout ? wait(c) : plainly(c); }
-inline void carry(command::vkGetQueryPoolResults& c) { c.flags & VK_QUERY_RESULT_WAIT_BIT ? wait(c) : plainly(c); }
 void carry(command::vkCreatePrivateDataSlot& c);
 void carry(command::vkDestroyPrivateDataSlot& c);
 void carry(command::vkSetPrivateData& c);
@@ -43,6 +42,9 @@ void carry(command::vkCreateDevice& c) {
     auto handle   = reinterpret_cast<VkDevice>(made.get());
     auto info     = *c.pCreateInfo;
     info.enabledLayerCount = 0;    // devices have had none since Vulkan 1.0.13
+    // A group is one card, the one the device is made of; Khronos' loader leaves handles of its own there.
+    const Without<VkDeviceCreateInfo> alone(info.pNext, VK_STRUCTURE_TYPE_DEVICE_GROUP_DEVICE_CREATE_INFO);
+    info.pNext = alone.next();
     command::vkCreateDevice asked{.physicalDevice = c.physicalDevice, .pCreateInfo = &info, .pDevice = &handle};
     ask(asked, *made->session->ring);
     if ((c.ret = asked.ret) != VK_SUCCESS) return;

@@ -211,6 +211,60 @@ UTest Driver__CommandsLargerThanARing{"Driver.CommandsLargerThanARing", tag{"gpu
     card.free(to);
 }};
 
+UTest Driver__WhatHasNoResultIsLeftAsItWas{"Driver.WhatHasNoResultIsLeftAsItWas", tag{"gpu"}, clause{"DRIVER-SAME"}, [] {
+    Card        card;
+    const auto& vk = card.vk;
+    const VkQueryPoolCreateInfo info{.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO, .queryType = VK_QUERY_TYPE_TIMESTAMP, .queryCount = 4};
+    VkQueryPool                 pool{};
+    expect(fatal(eq(int{vk.vkCreateQueryPool(card.device, &info, nullptr, &pool)}, int{VK_SUCCESS})));
+    expect(card.once([&](VkCommandBuffer b) {
+        vk.vkCmdResetQueryPool(b, pool, 0, 4);
+        vk.vkCmdWriteTimestamp(b, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, pool, 1);
+        vk.vkCmdWriteTimestamp(b, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, pool, 3);
+    })) << card.error;
+    // Two have a result and two have none, for which nothing is written but, where it was asked for, that there is none.
+    constexpr std::uint64_t       kBefore = 0x1111'2222'3333'4444;
+    std::array<std::uint64_t, 12> got;
+    got.fill(kBefore);
+    const auto answer = vk.vkGetQueryPoolResults(card.device, pool, 0, 4, sizeof got, got.data(), 24, VK_QUERY_RESULT_64_BIT);
+    expect(eq(int{answer}, int{VK_NOT_READY}));
+    for (std::size_t i = 0; i < got.size(); ++i) expect((got[i] == kBefore) == (i != 3 && i != 9)) << i;
+    got.fill(kBefore);
+    vk.vkGetQueryPoolResults(card.device, pool, 0, 4, sizeof got, got.data(), 24, VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WITH_AVAILABILITY_BIT);
+    expect(got[0] == kBefore && got[1] == 0 && got[3] != kBefore && got[4] != 0 && got[6] == kBefore && got[7] == 0);
+    vk.vkDestroyQueryPool(card.device, pool, nullptr);
+}};
+
+UTest Driver__ALayoutMayGoBeforeItsRecordingEnds{"Driver.ALayoutMayGoBeforeItsRecordingEnds", tag{"gpu"}, clause{"DRIVER-SAME"}, [] {
+    Card card;
+    auto to = card.buffer(4096, VK_BUFFER_USAGE_TRANSFER_DST_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+    expect(card.once([&](VkCommandBuffer b) {
+        const std::uint32_t value  = 5;
+        const auto          layout = card.layout({}, {VK_SHADER_STAGE_COMPUTE_BIT, 0, 4});
+        card.vk.vkCmdPushConstants(b, layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, 4, &value);
+        card.vk.vkDestroyPipelineLayout(card.device, layout, nullptr);
+        card.vk.vkCmdFillBuffer(b, to.buffer, 0, VK_WHOLE_SIZE, 9);
+    })) << card.error << mvulkan::trouble();
+    expect(eq(std::to_integer<int>(to.bytes[0]), 9));
+    card.free(to);
+}};
+
+UTest Driver__AGroupIsOneCard{"Driver.AGroupIsOneCard", tag{"gpu"}, clause{"DRIVER-FUNCTIONS"}, [] {
+    Card          card;
+    std::uint32_t count = 0;
+    expect(eq(int{card.vk.vkEnumeratePhysicalDeviceGroups(card.instance, &count, nullptr)}, int{VK_SUCCESS}) and ge(count, 1u));
+    std::vector<VkPhysicalDeviceGroupProperties> groups(count, {.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_GROUP_PROPERTIES});
+    expect(eq(int{card.vk.vkEnumeratePhysicalDeviceGroups(card.instance, &count, groups.data())}, int{VK_SUCCESS}));
+    expect(fatal(eq(groups[0].physicalDeviceCount, 1u)));
+    const VkDeviceGroupDeviceCreateInfo of{.sType = VK_STRUCTURE_TYPE_DEVICE_GROUP_DEVICE_CREATE_INFO, .physicalDeviceCount = 1, .pPhysicalDevices = groups[0].physicalDevices};
+    const float                         priority = 1;
+    const VkDeviceQueueCreateInfo       queue{.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO, .queueFamilyIndex = card.family, .queueCount = 1, .pQueuePriorities = &priority};
+    const VkDeviceCreateInfo            info{.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO, .pNext = &of, .queueCreateInfoCount = 1, .pQueueCreateInfos = &queue};
+    VkDevice                            device{};
+    expect(eq(int{card.vk.vkCreateDevice(groups[0].physicalDevices[0], &info, nullptr, &device)}, int{VK_SUCCESS}));
+    card.vk.vkDestroyDevice(device, nullptr);
+}};
+
 UTest Driver__AProviderThatGoesIsALostDevice{"Driver.AProviderThatGoesIsALostDevice", tag{"gpu"}, clause{"DRIVER-LOST"}, [] {
     // One that says nothing before it goes, and one that says why.
     for (const std::string why : {"", "the card was taken out"}) {

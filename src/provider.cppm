@@ -61,6 +61,7 @@ private:
     std::uint64_t send(const openhal::gpu::Message& message, const std::uintptr_t* file = nullptr);
     std::optional<openhal::gpu::Message> receive();
     void lose(std::string reason);
+    void gone(std::string reason);    // with the lock
     friend class Shared;
 
     std::uintptr_t               connection_;
@@ -167,7 +168,9 @@ std::uint64_t Provider::send(const gpu::Message& message, const std::uintptr_t* 
     const kal_message out{sizeof(kal_message), bytes.data(), bytes.size(), &handle, file ? 1u : 0u};
     kal_uintptr sent = 0;
     const std::lock_guard lock(sending_);
-    if (!lost_ && kal_conn_send(kal_conn{connection_}, &out, &sent) != kal_ok) lose("the graphics cards' provider has gone");
+    if (lost_) return said_;
+    if (const int r = kal_conn_send(kal_conn{connection_}, &out, &sent); r != kal_ok)
+        lose(r == kal_err_closed ? "the graphics cards' provider has gone" : std::format("nothing can be said to the graphics cards' provider (openkal condition {})", r));
     return ++said_;
 }
 
@@ -221,8 +224,7 @@ bool Provider::wait(std::uint64_t ring, std::uint32_t position, const std::funct
         ++heard_;
         if (!message || !std::holds_alternative<gpu::Reached>(*message)) {
             const auto* ended = message ? std::get_if<gpu::Ended>(&*message) : nullptr;
-            lost_   = true;
-            reason_ = ended ? ended->reason : "the graphics cards' provider has gone";
+            gone(ended ? ended->reason : "the graphics cards' provider has gone");
         }
         changed_.notify_all();
     }
@@ -231,12 +233,19 @@ bool Provider::wait(std::uint64_t ring, std::uint32_t position, const std::funct
 
 void Provider::lose(std::string reason) {
     const std::lock_guard lock(mutex_);
-    if (lost_.exchange(true)) return;
-    // It may have said why before it went.
+    if (lost_) return;
+    // It may have said why before it went; and where it is still there it is not to be waited for: it ends with the connection.
+    kal_conn_shutdown(kal_conn{connection_}, static_cast<int>(kal::conn::shut::write));
     while (const auto last = receiving_ ? std::nullopt : receive())
         if (const auto* ended = std::get_if<gpu::Ended>(&*last)) reason = ended->reason;
-    reason_ = std::move(reason);
+    gone(std::move(reason));
     changed_.notify_all();
+}
+
+void Provider::gone(std::string reason) {
+    if (lost_.exchange(true)) return;
+    reason_ = std::move(reason);
+    if (std::getenv("MVULKAN_LOG")) std::println(std::cerr, "mvulkan: {}", reason_);
 }
 
 std::string Provider::reason() const {

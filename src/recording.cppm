@@ -16,12 +16,31 @@ void carry(command::vkFreeCommandBuffers& c);
 void carry(command::vkBeginCommandBuffer& c);
 void carry(command::vkEndCommandBuffer& c);
 void carry(command::vkCmdBeginRendering& c);
+void carry(command::vkDestroyPipelineLayout& c);
 
 }  // namespace luban::mvulkan
 
 module :private;
 
 namespace luban::mvulkan {
+
+namespace {
+
+// A recording has ended, or its buffer is gone: what was only kept for it goes.
+void ended(Device& device, std::uint64_t began) {
+    for (const auto layout : device.recordings.end(began))
+        device.session->ring->give(command::vkDestroyPipelineLayout{.device = reinterpret_cast<VkDevice>(&device), .pipelineLayout = layout}, ids);
+}
+
+}  // namespace
+
+// Drivers let a program end a layout while a buffer that was recorded with it is still being recorded, and programs do.
+void carry(command::vkDestroyPipelineLayout& c) {
+    if (!c.pipelineLayout) return;
+    auto& device = of(c.device);
+    device.recordings.put_off(c.pipelineLayout);
+    ended(device, 0);
+}
 
 void carry(command::vkAllocateCommandBuffers& c) {
     auto&       device = of(c.device);
@@ -46,8 +65,10 @@ void carry(command::vkFreeCommandBuffers& c) {
     auto& device = of(c.device);
     device.session->ring->give(c, ids);
     device.pools.change(bits_of(c.commandPool), [&](Command_buffers& all) {
-        for (const auto handle : std::span(c.pCommandBuffers, c.commandBufferCount))
+        for (const auto handle : std::span(c.pCommandBuffers, c.commandBufferCount)) {
+            if (handle) ended(device, of(handle).began);
             std::erase_if(all, [&](const auto& b) { return b.get() == reinterpret_cast<Command_buffer*>(handle); });
+        }
     });
 }
 
@@ -55,7 +76,8 @@ void carry(command::vkDestroyCommandPool& c) {
     if (!c.commandPool) return;
     auto& device = of(c.device);
     device.session->ring->give(c, ids);
-    device.pools.take(bits_of(c.commandPool));
+    if (const auto last = device.pools.take(bits_of(c.commandPool)))
+        for (const auto& buffer : *last) ended(device, buffer->began);
 }
 
 void carry(command::vkBeginCommandBuffer& c) {
@@ -73,6 +95,7 @@ void carry(command::vkBeginCommandBuffer& c) {
         info.pInheritanceInfo = &inherits;
     }
     buffer.commands.clear();
+    if (const auto before = std::exchange(buffer.began, buffer.device->recordings.begin())) ended(*buffer.device, before);
     record(command::vkBeginCommandBuffer{.commandBuffer = c.commandBuffer, .pBeginInfo = &info});
     c.ret = VK_SUCCESS;
 }
@@ -82,6 +105,7 @@ void carry(command::vkEndCommandBuffer& c) {
     record(c);
     buffer.session->ring->write(buffer.commands);
     buffer.commands.clear();
+    ended(*buffer.device, std::exchange(buffer.began, 0));
     c.ret = buffer.session->provider->lost() ? VK_ERROR_DEVICE_LOST : VK_SUCCESS;
 }
 

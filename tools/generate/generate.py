@@ -78,12 +78,19 @@ def settled(ty):
 class Lists:
     def __init__(self, registry):
         self.registry = registry
+        self.promoted = {e.name: e.promoted for e in registry.extensions}
         self.known = self._known()
         self.why = {n: "it stands for any of a chain" for n in ("VkBaseInStructure", "VkBaseOutStructure")}    # what is left out
         self.parts = {}    # a struct's or union's lines, by its name
         # Members of a struct by which a command says how many there are of something.
         self.counts = {id(path[-1]) for c in self.known if c.category == c.COMMAND for v in c.variables
                        for n in v.attrs.get("len_names", []) if "->" in n for path in [c.find_variables(n)] if path}
+
+    def core(self, name):
+        """The 1.x that took an extension in, itself or by way of another; 0 where none did."""
+        while name in self.promoted:
+            name = self.promoted[name]
+        return int(name[len("VK_VERSION_1_"):]) if (name or "").startswith("VK_VERSION_1_") else 0
 
     def _known(self):
         """Every type and command of the versions and of EXTENSIONS, with what they are made of."""
@@ -96,7 +103,7 @@ class Lists:
             e = extensions[name]
             first += e.types
             for needs, types in e.optional_types.items():
-                if all(n in EXTENSIONS or n.startswith("VK_VERSION") for n in re.findall(r"VK_\w+", needs)):
+                if all(n in EXTENSIONS or n.startswith("VK_VERSION") or self.core(n) for n in re.findall(r"VK_\w+", needs)):
                     first += types
         known = set()
         for ty in first:
@@ -397,21 +404,13 @@ def names(lists, version, vk_xml):
     """names.cppm: the extensions, and the names of every command with what gives it that name."""
     registry = lists.registry
     kinds = {e.attrib["name"]: e.attrib.get("type") for e in ElementTree.parse(vk_xml).iterfind("extensions/extension")}
-    promoted = {e.name: e.promoted for e in registry.extensions}
-
-    def core(name):
-        """The 1.x that took an extension in, itself or by way of another; 0 where none did."""
-        while name in promoted:
-            name = promoted[name]
-        return int(name[len("VK_VERSION_1_"):]) if (name or "").startswith("VK_VERSION_1_") else 0
-
     # Vulkan's own beside EXTENSIONS: what a version took in, and says the same by another name.
     known = [e for e in registry.extensions if "vulkan" in e.supported and not e.platform and e.name in kinds
-             and (e.name in EXTENSIONS or (core(e.name) and all(t in lists.known for t in e.types)))]
+             and (e.name in EXTENSIONS or (lists.core(e.name) and all(t in lists.known for t in e.types)))]
     out = ["// The extensions of Vulkan whose commands and structs are listed here, by their numbers.",
            "inline constexpr Extension kExtensions[] {"]
     for e in sorted(known, key=lambda e: e.number):
-        out.append(f'    {{"{e.name}", {e.number}, {e.version}, {core(e.name)}, {str(kinds[e.name] == "instance").lower()}}},')
+        out.append(f'    {{"{e.name}", {e.number}, {e.version}, {lists.core(e.name)}, {str(kinds[e.name] == "instance").lower()}}},')
     out += ["};", "", "// Every name of every command, in the order of the names.", "inline constexpr Name kNames[] {"]
     numbers = registry.type_table["VkCommandTypeEXT"].enums.values
     rows = set()
