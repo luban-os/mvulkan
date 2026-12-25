@@ -13,6 +13,8 @@ export namespace luban::mvulkan {
 // The commands of these the driver answers itself, or changes before they go to the provider.
 void carry(command::vkAllocateMemory& c);
 void carry(command::vkFreeMemory& c);
+void carry(command::vkBindBufferMemory2& c);
+void carry(command::vkBindImageMemory2& c);
 inline void carry(command::vkUnmapMemory&) {}
 inline void carry(command::vkUnmapMemory2& c) { c.ret = VK_SUCCESS; }
 void carry(command::vkFlushMappedMemoryRanges& c);
@@ -60,6 +62,21 @@ void carry(command::vkFreeMemory& c) {
     device.memories.take(bits_of(c.memory));
     device.session->ring->give(c, ids);
 }
+
+namespace {
+
+// Several at once, each of which may have a place for its own result.
+template <class C>
+void bind(C& c) {
+    plainly(c);
+    for (const auto& one : std::span(c.pBindInfos, c.bindInfoCount))
+        if (const auto* status = chained<const VkBindMemoryStatus>(one.pNext)) *status->pResult = c.ret;
+}
+
+}  // namespace
+
+void carry(command::vkBindBufferMemory2& c) { bind(c); }
+void carry(command::vkBindImageMemory2& c) { bind(c); }
 
 VKAPI_ATTR VkResult VKAPI_CALL map(VkDevice device, VkDeviceMemory memory, VkDeviceSize offset, VkDeviceSize, VkMemoryMapFlags, void** at) {
     return of(device).memories.with(bits_of(memory), [&](const Memory* m) {

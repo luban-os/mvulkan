@@ -26,9 +26,11 @@ bool same(std::string_view what, std::int32_t number, std::span<const std::byte>
     return false;
 }
 
+// What the reference writes, one after another: of all commands together, for there are hundreds.
+std::vector<std::uint8_t> theirs(64u << 20);
+
 template <class C>
 void compare(std::mt19937_64& random, int times, Tally& tally) {
-    static std::vector<std::uint8_t> theirs(64u << 20);
     venus::Arena arena, read;
     Ids          ids;
     for (int i = 0; i < times; ++i) {
