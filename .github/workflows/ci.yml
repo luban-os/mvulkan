@@ -96,8 +96,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { host: linux-x86_64,  os: ubuntu-24.04,     arch: x86_64 }
-          - { host: linux-aarch64, os: ubuntu-24.04-arm, arch: aarch64 }
+          - { host: linux-x86_64, os: ubuntu-24.04, arch: x86_64 }    # ohal's provider has no loader for Linux on arm64 yet
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

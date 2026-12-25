@@ -50,15 +50,11 @@ struct Entry<C, R(VKAPI_PTR*)(A...)> {
         else plainly(c);
         if constexpr (!std::is_void_v<R>) return c.ret;
     }
-    // Whether it is asked of a device: its first parameter is one, or something a device has.
-    using First = std::tuple_element_t<0, std::tuple<A..., void>>;
-    static constexpr bool kOfDevice = std::is_same_v<First, VkDevice> || std::is_same_v<First, VkQueue> || std::is_same_v<First, VkCommandBuffer>;
-    static constexpr bool kOfNone   = !kOfDevice && !std::is_same_v<First, VkInstance> && !std::is_same_v<First, VkPhysicalDevice>;
 };
 
 struct Function {
     PFN_vkVoidFunction at { nullptr };
-    bool               of_device { false }, of_none { false };
+    venus::Level       level { venus::Level::none };
 };
 
 template <class F> PFN_vkVoidFunction as_any(F function) { return reinterpret_cast<PFN_vkVoidFunction>(function); }
@@ -69,13 +65,13 @@ const std::vector<Function>& functions() {
         std::vector<Function> by_number(512);
         const auto put = [&]<class T>(venus::Types<T>) {
             if constexpr (requires { T::kName; })
-                by_number[static_cast<std::size_t>(T::kNumber)] = {as_any(&Entry<T>::call), Entry<T>::kOfDevice, Entry<T>::kOfNone};
+                by_number[static_cast<std::size_t>(T::kNumber)] = {as_any(&Entry<T>::call), venus::kLevel<typename T::Function>};
         };
         (put(venus::Types<C>{}), ...);
         // Those whose parameters have a meaning in this process alone.
         const auto own = [&](std::string_view name, auto function) {
             const auto at = std::ranges::find(venus::kNames, name, &venus::Name::name);
-            by_number[static_cast<std::size_t>(at->number)] = {as_any(function), true, false};
+            by_number[static_cast<std::size_t>(at->number)] = {as_any(function), venus::Level::device};
         };
         own("vkMapMemory", &map);
         own("vkMapMemory2", &map2);
@@ -101,7 +97,7 @@ VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL get_instance_proc_addr(VkInstance insta
     if (std::strcmp(name, "vkGetInstanceProcAddr") == 0) return as_any(&get_instance_proc_addr);
     if (instance && std::strcmp(name, "vkGetDeviceProcAddr") == 0) return as_any(&get_device_proc_addr);
     const auto found = named(name, [](const venus::Name&) { return true; });
-    return instance || found.of_none ? found.at : nullptr;
+    return instance || found.level == venus::Level::none ? found.at : nullptr;
 }
 
 VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL get_device_proc_addr(VkDevice device, const char* name) {
@@ -112,7 +108,7 @@ VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL get_device_proc_addr(VkDevice device, c
     const auto  found     = named(name, [&](const venus::Name& n) {
         return n.core ? n.core - 1 <= minor : std::ranges::contains(of_device.extensions, n.extension) || std::ranges::contains(of_device.card->instance->extensions, n.extension);
     });
-    return found.of_device ? found.at : nullptr;
+    return found.level == venus::Level::device ? found.at : nullptr;
 }
 
 std::expected<void, std::string> use(std::uintptr_t connection) { return Session::use(connection); }

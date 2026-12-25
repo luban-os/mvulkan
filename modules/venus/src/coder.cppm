@@ -31,6 +31,14 @@ template <class T> concept Typed  = Struct<T> && requires { Listed<std::remove_c
 template <class T> concept Union  = requires { Cases<std::remove_const_t<T>>::usual; };
 template <class T> concept Scalar = std::is_arithmetic_v<T> || std::is_enum_v<T>;
 
+// To what a function of Vulkan is given: to nothing, to an instance or a card, or to a device and what a device has.
+enum class Level { none, instance, device };
+template <class F> inline constexpr Level kLevel = Level::none;
+template <class R, class First, class... Rest>
+inline constexpr Level kLevel<R(VKAPI_PTR*)(First, Rest...)> =
+    std::is_same_v<First, VkInstance> || std::is_same_v<First, VkPhysicalDevice> ? Level::instance
+    : std::is_same_v<First, VkDevice> || std::is_same_v<First, VkQueue> || std::is_same_v<First, VkCommandBuffer> ? Level::device : Level::none;
+
 inline constexpr std::uint32_t kWantsReply = 1;    // a command's flag: whoever carries it out writes a reply
 
 // Memory for what a command points to, given back all at once, and never more than its limit.

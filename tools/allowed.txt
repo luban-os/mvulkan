@@ -15,6 +15,8 @@ depend openlifa.openhal
 # Vulkan's structs and constants are a header.
 header vulkan/vulkan_core.h
 depend compat.vulkan-headers
+# What Khronos' loader asks of a driver is one as well.
+header vulkan/vk_icd.h
 
 # Mesa's coder, and a program that holds luban.venus against it.
 apart tools/compare

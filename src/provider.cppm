@@ -33,7 +33,8 @@ private:
 // One connection, for the whole program and all its threads.
 class Provider : public std::enable_shared_from_this<Provider> {
 public:
-    // The program OPENHAL_GPU names, or `openhal-gpu` beside this one or on PATH, started with a connection as its input.
+    // The program OPENHAL_GPU names, or `openhal-gpu` beside this one or on PATH, started with a connection as its input. The
+    // drivers OPENHAL_GPU_DRIVER_FILES names are those it looks among, as VK_DRIVER_FILES says it to Khronos' loader.
     static std::expected<std::shared_ptr<Provider>, std::string> start();
     // The provider at the other end of an openkal connection, which becomes this one's.
     static std::expected<std::shared_ptr<Provider>, std::string> at(std::uintptr_t connection);
@@ -131,6 +132,9 @@ std::expected<std::shared_ptr<Provider>, std::string> Provider::start() {
     options.out            = os::process::stdio::null;
     options.err            = os::process::stdio::inherit;
     options.bound_lifetime = true;
+    // Where this driver is what Vulkan's loader finds, the provider has to find another, and never this one.
+    options.env.emplace_back("MVULKAN_BEHIND", "1");
+    if (const auto* drivers = std::getenv("OPENHAL_GPU_DRIVER_FILES"); drivers && *drivers) options.env.emplace_back("VK_DRIVER_FILES", drivers);
     auto started = os::process::process::spawn(options);
     given.close();
     if (!started) {

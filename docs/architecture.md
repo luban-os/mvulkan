@@ -70,4 +70,5 @@ A frame of an image that draws:
 - Copies between an image and a program's memory without a buffer (`hostImageCopy`), and sharing with another program outside
   of Vulkan, are not offered.
 - A program's allocation callbacks are not called, and layers are not loaded: they lie above a driver.
-- The provider runs on Linux and Windows; macOS has not been tried.
+- The provider is tried on Linux on x86_64. Windows builds it, macOS has not been tried, and on Linux on arm64 it has no
+  Vulkan loader yet.
