@@ -30,9 +30,9 @@ discover = ["tests/**/*.cpp", "!tests/support/**", "!tests/scenes/**"]
 [dependencies]
 luban.venus = { path = "modules/venus" }
 compat.vulkan-headers = "1.4.357.0"
-openlifa.openhal  = { git = "https://github.com/openlifa/openhal.git", rev = "1ef574dda4ed4587c9c56a3338cdec6a02206b8b" }   # 0.7.0, until it is indexed
+openlifa.openhal  = { git = "https://github.com/openlifa/openhal.git", rev = "e669531208edc7b393b167c2f84e92fdc8a6183d" }   # 0.7.0, until it is indexed
 mcpplibs.openkal  = ">=0.27.1, <0.28.0"
-mcpplibs.os       = "0.4.23"
+mcpplibs.os       = "0.4.24"
 
 # Natively openkal is this system's; an image has the one its loader brings.
 [target.linux.dependencies]

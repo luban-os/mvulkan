@@ -10,7 +10,7 @@ export import luban.mvulkan.call;
 
 export namespace luban::mvulkan {
 
-// Where a picture lies: rows from the top, four bytes a pixel, blue first; the fourth has no meaning. The memory is a file with
+// Where a picture lies: rows from the top, four bytes a pixel, blue first; the fourth is whatever was drawn. The memory is a file with
 // no name, which a window gives to the program that shows it: openhal's displays and opensal's surfaces take it as it is.
 struct Picture {
     std::uint64_t              memory { 0 };    // its number, which no other memory of this program has
@@ -28,6 +28,9 @@ public:
     virtual ~Window() = default;
     // How large it is now. A swapchain of another size is out of date.
     virtual VkExtent2D size() = 0;
+    // Whether what lies behind it is never seen through it. Otherwise a picture's fourth byte is its opacity, and its colours are
+    // multiplied by that (VK_COMPOSITE_ALPHA_PRE_MULTIPLIED_BIT_KHR).
+    virtual bool opaque() { return true; }
     // Shows a picture, and says whether it did. The next is given when this returns, from the same thread, one of the driver's:
     // a window that shows no more than so many in a second waits here. Nobody writes to a picture that is shown until a later
     // one of the same swapchain is; one that is not shown is the program's again.
@@ -300,9 +303,10 @@ VKAPI_ATTR VkResult VKAPI_CALL capabilities(VkPhysicalDevice card, VkSurfaceKHR 
     const auto  most   = mvulkan::of(card).properties.limits.maxImageDimension2D;
     auto* const window = of(surface).window;
     const auto  now    = window ? window->size() : VkExtent2D{kAnySize, kAnySize};
+    const auto  opaque = !window || window->opaque() ? VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR : VK_COMPOSITE_ALPHA_PRE_MULTIPLIED_BIT_KHR;
     *into = {.minImageCount = least_pictures(window), .maxImageCount = kMostPictures, .currentExtent = now, .minImageExtent = window ? now : VkExtent2D{1, 1},
              .maxImageExtent = window ? now : VkExtent2D{most, most}, .maxImageArrayLayers = 1, .supportedTransforms = VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR,
-             .currentTransform = VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR, .supportedCompositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR, .supportedUsageFlags = usages(card)};
+             .currentTransform = VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR, .supportedCompositeAlpha = opaque, .supportedUsageFlags = usages(card)};
     return VK_SUCCESS;
 }
 VKAPI_ATTR VkResult VKAPI_CALL formats(VkPhysicalDevice, VkSurfaceKHR, std::uint32_t* count, VkSurfaceFormatKHR* into) { return listed<VkSurfaceFormatKHR>(kFormats, *count, into); }
