@@ -205,9 +205,9 @@ std::shared_ptr<Session> of_program;
 
 std::expected<std::shared_ptr<Session>, std::string> Session::made(std::expected<std::shared_ptr<Provider>, std::string> provider) {
     if (!provider) return std::unexpected(provider.error());
-    const auto& hello = (*provider)->hello();
-    if (hello.commands != openhal::gpu::kVenus || hello.format != venus::kFormat)
-        return std::unexpected(std::format("the graphics cards' provider takes commands of `{}`, version {}", hello.commands, hello.format));
+    const auto& takes = (*provider)->takes();
+    if (takes.commands != openhal::gpu::kVenus || takes.format != venus::kFormat)
+        return std::unexpected(std::format("the graphics cards' provider takes commands of `{}`, version {}", takes.commands, takes.format));
     auto session      = std::make_shared<Session>();
     session->provider = *std::move(provider);
     session->room     = std::make_shared<Room>(session->provider);

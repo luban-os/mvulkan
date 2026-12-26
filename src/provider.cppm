@@ -20,6 +20,8 @@ public:
     std::span<std::byte> bytes() const { return bytes_; }
     // How many messages the provider has to have read to know of it.
     std::uint64_t        known() const { return known_; }
+    // openkal's number of its file, for memory that was asked for to be shown; otherwise 0.
+    std::uintptr_t       file() const { return file_; }
 
 private:
     friend class Provider;
@@ -28,6 +30,7 @@ private:
     std::uint32_t           id_ { 0 };
     std::span<std::byte>    bytes_;
     std::uint64_t           known_ { 0 };
+    std::uintptr_t          file_ { 0 };
 };
 
 // One connection, for the whole program and all its threads.
@@ -43,10 +46,12 @@ public:
     static std::expected<std::shared_ptr<Provider>, std::string> at(std::string_view name);
     ~Provider();
 
-    const openhal::gpu::Hello& hello() const { return hello_; }
+    // The commands it takes.
+    const openhal::gpu::Takes& takes() const { return takes_; }
 
-    // New memory of at least so many bytes, zero; nothing when there is none, or no provider any more.
-    std::shared_ptr<Shared> share(std::uint64_t bytes);
+    // New memory of at least so many bytes, zero; nothing when there is none, or no provider any more. What is `to_be_shown`
+    // keeps its file, which is then given to whoever shows it; of the rest a program may have more than a system has files.
+    std::shared_ptr<Shared> share(std::uint64_t bytes, bool to_be_shown = false);
     // Commands to be carried out before the next message is read. How many messages were sent, with this one.
     std::uint64_t say(std::span<const std::byte> commands);
     std::uint64_t said() const { return said_.load(); }
@@ -70,7 +75,8 @@ private:
 
     std::uintptr_t               connection_;
     std::unique_ptr<Started>     started_;
-    openhal::gpu::Hello          hello_;
+    std::uint64_t                unit_ { 4096 };    // what its memory is a multiple of
+    openhal::gpu::Takes          takes_;
     std::mutex                   sending_;
     std::atomic<std::uint64_t>   said_ { 0 };
     std::atomic<std::uint32_t>   next_ { 1 };
@@ -98,6 +104,7 @@ namespace luban::mvulkan {
 
 namespace os = mcpplibs::os;
 namespace gpu = openhal::gpu;
+namespace provider = openhal::provider;
 
 struct Provider::Started {
     os::process::process program;
@@ -105,7 +112,8 @@ struct Provider::Started {
 
 Shared::~Shared() {
     kal_map_release(bytes_.data(), bytes_.size());
-    if (const auto provider = provider_.lock()) provider->send(gpu::Forget{id_});
+    if (file_) kal_close(kal_handle{kal::kind::file, file_});
+    if (const auto provider = provider_.lock()) provider->send(provider::Forget{id_});
 }
 
 namespace {
@@ -178,14 +186,19 @@ std::expected<std::shared_ptr<Provider>, std::string> Provider::at(std::string_v
     return greeted(std::shared_ptr<Provider>(new Provider(met->h, nullptr)), name);
 }
 
-// It speaks first.
+// It speaks first: what it does, and which commands it takes.
 std::expected<std::shared_ptr<Provider>, std::string> Provider::greeted(std::shared_ptr<Provider> made, std::string_view name) {
     const auto first = made->receive();
     if (!first) return std::unexpected(std::format("`{}` says nothing", name));
-    if (const auto* refused = std::get_if<gpu::Refused>(&*first)) return std::unexpected(refused->reasons.empty() ? "" : refused->reasons.front());
-    const auto* hello = std::get_if<gpu::Hello>(&*first);
-    if (!hello) return std::unexpected("the graphics cards' provider does not say what it takes");
-    made->hello_ = *hello;
+    if (const auto* refused = std::get_if<provider::Refused>(&*first)) return std::unexpected(refused->reasons.empty() ? "" : refused->reasons.front());
+    const auto* hello = std::get_if<provider::Hello>(&*first);
+    if (!hello || hello->protocol != provider::kProtocol || !std::ranges::contains(hello->interfaces, gpu::kInterface))
+        return std::unexpected(std::format("`{}` does not speak {}", name, gpu::kInterface));
+    const auto  second = made->receive();
+    const auto* takes  = second ? std::get_if<gpu::Takes>(&*second) : nullptr;
+    if (!takes) return std::unexpected("the graphics cards' provider does not say what it takes");
+    made->unit_  = std::max(hello->memory_unit, made->unit_);
+    made->takes_ = *takes;
     return made;
 }
 
@@ -209,15 +222,16 @@ std::uint64_t Provider::say(std::span<const std::byte> commands) {
 }
 
 std::optional<gpu::Message> Provider::receive() {
-    std::array<std::byte, gpu::kMaxMessage> bytes;
+    std::array<std::byte, openhal::wire::kMaxMessage> bytes;
     kal_message in{sizeof(kal_message), bytes.data(), bytes.size(), nullptr, 0};
     if (kal_conn_recv(kal_conn{connection_}, &in) != kal_ok) return std::nullopt;
     auto message = gpu::decode(std::span(bytes).first(in.len));
     return message ? std::optional(*std::move(message)) : std::nullopt;
 }
 
-std::shared_ptr<Shared> Provider::share(std::uint64_t bytes) {
-    const auto unit = std::max<std::uint64_t>(hello_.memory_unit, 4096);
+std::shared_ptr<Shared> Provider::share(std::uint64_t bytes, bool to_be_shown) {
+    // Whoever shows it may have a larger unit than who draws it: none is larger than this.
+    const auto unit = to_be_shown ? std::lcm(unit_, std::uint64_t{65536}) : unit_;
     bytes = (std::max<std::uint64_t>(bytes, 1) + unit - 1) / unit * unit;
     kal_file   file{};
     void*      region = nullptr;
@@ -231,9 +245,10 @@ std::shared_ptr<Shared> Provider::share(std::uint64_t bytes) {
         made->provider_ = weak_from_this();
         made->id_       = next_++;
         made->bytes_    = {static_cast<std::byte*>(region), static_cast<std::size_t>(bytes)};
-        made->known_    = send(gpu::Memory{made->id_, bytes}, &file.h);
+        made->known_    = send(provider::Memory{made->id_, bytes}, &file.h);
+        if (to_be_shown) made->file_ = std::exchange(file.h, 0);
     }
-    kal_close(kal_handle{kal::kind::file, file.h});
+    if (file.h) kal_close(kal_handle{kal::kind::file, file.h});
     return made;
 }
 
@@ -253,7 +268,7 @@ bool Provider::wait(std::uint64_t ring, std::uint32_t position, const std::funct
         receiving_ = false;
         ++heard_;
         if (!message || !std::holds_alternative<gpu::Reached>(*message)) {
-            const auto* ended = message ? std::get_if<gpu::Ended>(&*message) : nullptr;
+            const auto* ended = message ? std::get_if<provider::Ended>(&*message) : nullptr;
             gone(ended ? ended->reason : "the graphics cards' provider has gone");
         }
         changed_.notify_all();
@@ -267,7 +282,7 @@ void Provider::lose(std::string reason) {
     // It may have said why before it went; and where it is still there it is not to be waited for: it ends with the connection.
     kal_conn_shutdown(kal_conn{connection_}, static_cast<int>(kal::conn::shut::write));
     while (const auto last = receiving_ ? std::nullopt : receive())
-        if (const auto* ended = std::get_if<gpu::Ended>(&*last)) reason = ended->reason;
+        if (const auto* ended = std::get_if<provider::Ended>(&*last)) reason = ended->reason;
     gone(std::move(reason));
     changed_.notify_all();
 }
