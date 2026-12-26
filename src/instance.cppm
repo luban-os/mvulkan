@@ -139,7 +139,7 @@ void carry(command::vkCreateInstance& c) {
         extensions.pProperties = there.data();
         ask(extensions, *made->session->ring);
         for (const auto& e : std::span(there).first(n))
-            if (const auto* here = known(e.extensionName, false); here && std::ranges::contains(made->session->provider->hello().extensions, here->number)) {
+            if (const auto* here = known(e.extensionName, false); here && std::ranges::contains(made->session->provider->takes().extensions, here->number)) {
                 card->extensions.push_back(told(*here));
                 card->extensions.back().specVersion = std::min(e.specVersion, here->version);
             }

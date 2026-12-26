@@ -55,7 +55,10 @@ A frame of an image that draws:
 4. The pixels are in the memory the program mapped: the card wrote them there, and nobody copied them.
 
 With a window, `vkQueuePresentKHR` submits a copy of the picture into such memory and comes back; a thread waits for it and
-gives the pixels to the window, which says by returning when it wants the next.
+tells the window where it lies (`Picture`): a file with no name, an offset and a stride. A window that is another program's --
+one of opensal's surfaces, one of openhal's displays -- gives that program the file once and names it for each picture, so that
+the picture is copied by the card alone until it is drawn on a screen. The window says by returning when it wants the next, and
+the memory of a picture that is seen is not written until a later one is.
 
 ## Decisions
 
@@ -70,8 +73,8 @@ gives the pixels to the window, which says by returning when it wants the next.
 
 ## Limits
 
-- A window is what the program gives (`luban::mvulkan::Window`), and each picture is copied to it once, from memory the card
-  wrote. The surfaces of a system (`VK_KHR_xlib_surface` and its like) are not there, and pictures are shown in the order they
+- A window is what the program gives (`luban::mvulkan::Window`). A picture is copied once, by the card, into memory the window
+  can give on; that a system shows a card's own memory is not made use of. The surfaces of a system (`VK_KHR_xlib_surface` and its like) are not there, and pictures are shown in the order they
   came (`FIFO`).
 - Extensions are those Mesa's format has names for. Ray tracing, shader objects, several draws in one call and descriptor
   buffers are not among them, and a program is told so.

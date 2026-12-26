@@ -12,6 +12,8 @@ export namespace luban::mvulkan {
 
 // The commands of these the driver answers itself, or changes before they go to the provider.
 void carry(command::vkAllocateMemory& c);
+// The same for memory of a type the host sees that is to be shown: `Shared::file` is there.
+void carry_to_be_shown(command::vkAllocateMemory& c);
 void carry(command::vkFreeMemory& c);
 void carry(command::vkBindBufferMemory2& c);
 void carry(command::vkBindImageMemory2& c);
@@ -28,7 +30,9 @@ module :private;
 
 namespace luban::mvulkan {
 
-void carry(command::vkAllocateMemory& c) {
+namespace {
+
+void allocate(command::vkAllocateMemory& c, bool to_be_shown) {
     auto&       device = of(c.device);
     const auto& types  = device.card->memory;
     auto        info   = *c.pAllocateInfo;
@@ -36,7 +40,7 @@ void carry(command::vkAllocateMemory& c) {
     *c.pMemory         = handle_of<VkDeviceMemory>(next_number());
     if (!(flags & VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT)) return ask(c, *device.session->ring);
 
-    auto shared = device.session->provider->share(info.allocationSize);
+    auto shared = device.session->provider->share(info.allocationSize, to_be_shown);
     if (!shared) {
         *c.pMemory = {};
         c.ret      = device.session->provider->lost() ? VK_ERROR_DEVICE_LOST : VK_ERROR_OUT_OF_HOST_MEMORY;
@@ -54,6 +58,11 @@ void carry(command::vkAllocateMemory& c) {
         device.memories.put(bits_of(*c.pMemory), {std::move(shared), (flags & VK_MEMORY_PROPERTY_HOST_COHERENT_BIT) != 0});
     else if (c.ret == VK_ERROR_INVALID_EXTERNAL_HANDLE) c.ret = VK_ERROR_OUT_OF_DEVICE_MEMORY;    // which a program did not ask for
 }
+
+}  // namespace
+
+void carry(command::vkAllocateMemory& c) { allocate(c, false); }
+void carry_to_be_shown(command::vkAllocateMemory& c) { allocate(c, true); }
 
 void carry(command::vkFreeMemory& c) {
     if (!c.memory) return;

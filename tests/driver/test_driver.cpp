@@ -15,6 +15,7 @@ using namespace mcpplibs::mtest;
 namespace mvulkan = luban::mvulkan;
 namespace scenes  = luban::mvulkan::test;
 namespace gpu     = openhal::gpu;
+namespace provider = openhal::provider;
 
 namespace {
 
@@ -40,10 +41,16 @@ struct Pretended {
         kal_uintptr       sent = 0;
         kal_conn_send(to, &out, &sent);
     }
+    // The first words of a provider that takes these commands.
+    void greet(const gpu::Takes& takes) const { greet(mine, takes); }
+    static void greet(kal_conn to, const gpu::Takes& takes) {
+        say(to, provider::Hello{.interfaces = {std::string(gpu::kInterface)}});
+        say(to, takes);
+    }
     // Reads until something is asked to be told, and closes what came beside it.
     bool until_asked() const { return until_asked(mine); }
     static bool until_asked(kal_conn from) {
-        std::array<std::byte, gpu::kMaxMessage> bytes;
+        std::array<std::byte, openhal::wire::kMaxMessage> bytes;
         std::array<kal_handle, 4>               handles;
         for (;;) {
             kal_message in{sizeof(kal_message), bytes.data(), bytes.size(), handles.data(), handles.size()};
@@ -273,9 +280,9 @@ UTest Driver__AProviderThatGoesIsALostDevice{"Driver.AProviderThatGoesIsALostDev
     for (const std::string why : {"", "the card was taken out"}) {
         Pretended    other;
         std::jthread provider([&] {
-            other.say(gpu::Hello{.format = 1, .registry = 1});
+            other.greet({.format = 1, .registry = 1});
             other.until_asked();
-            if (!why.empty()) other.say(gpu::Ended{why});
+            if (!why.empty()) other.say(provider::Ended{why});
             kal::conn::close(other.mine);
         });
         expect(fatal(mvulkan::use(other.theirs.h).has_value()));
@@ -298,11 +305,11 @@ UTest Driver__AProviderIsMetAtAName{"Driver.AProviderIsMetAtAName", tag{"gpu"}, 
     expect(fatal(kal_conn_listen(kal::conn::messages_with_handles.bits, &place, &listener) == kal_ok));
 
     std::jthread giver([&] {
-        for (const gpu::Message& said : {gpu::Message{gpu::Refused{{"this run was given no card"}}}, gpu::Message{gpu::Hello{.format = 1, .registry = 1}}}) {
+        for (const bool given : {false, true}) {
             kal_conn one{};
             if (kal_conn_accept(listener, &one) != kal_ok) return;
-            Pretended::say(one, said);
-            if (std::holds_alternative<gpu::Hello>(said)) Pretended::until_asked(one);
+            if (given) Pretended::greet(one, {.format = 1, .registry = 1}), Pretended::until_asked(one);
+            else Pretended::say(one, provider::Refused{{"this run was given no card"}});
             kal::conn::close(one);
         }
     });
@@ -320,11 +327,19 @@ UTest Driver__AProviderIsMetAtAName{"Driver.AProviderIsMetAtAName", tag{"gpu"}, 
 }};
 
 UTest Driver__AProviderOfAnotherFormatIsNotUsed{"Driver.AProviderOfAnotherFormatIsNotUsed", tag{"gpu"}, clause{"DRIVER-LOST"}, [] {
-    for (const auto& hello : {gpu::Hello{.commands = "virgl", .format = 1}, gpu::Hello{.format = 2}}) {
+    for (const auto& takes : {gpu::Takes{.commands = "virgl", .format = 1}, gpu::Takes{.format = 2}}) {
+        Pretended other;
+        other.greet(takes);
+        const auto used = mvulkan::use(other.theirs.h);
+        expect(!used.has_value() && used.error().contains("takes commands of"));
+        kal::conn::close(other.mine);
+    }
+    // Nor one that gives other devices, or speaks another version.
+    for (const auto& hello : {provider::Hello{.interfaces = {"openhal.display@0.7"}}, provider::Hello{.protocol = 2, .interfaces = {std::string(gpu::kInterface)}}}) {
         Pretended other;
         other.say(hello);
         const auto used = mvulkan::use(other.theirs.h);
-        expect(!used.has_value() && used.error().contains("takes commands of"));
+        expect(!used.has_value() && used.error().contains("does not speak"));
         kal::conn::close(other.mine);
     }
 }};

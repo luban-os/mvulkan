@@ -19,6 +19,6 @@ DRIVER-LARGE
 # another; one that takes other commands is not used
 DRIVER-LOST
 
-# what is drawn into a swapchain comes to its window whole and in the order it was presented, and a window of another size asks
-# for another swapchain
+# what is drawn into a swapchain comes to its window whole and in the order it was presented, in memory another program can be
+# given, which is not written while the picture is seen; and a window of another size asks for another swapchain
 DRIVER-WINDOWS
