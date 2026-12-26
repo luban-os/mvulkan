@@ -1,6 +1,6 @@
 // luban.mvulkan.windows: pictures shown one after another (VK_KHR_surface and VK_KHR_swapchain). The provider knows nothing of
-// it: a swapchain is images like any others here, each with memory a presented picture is copied to, from which this program
-// hands it to a window. What a window is, is the program's: whatever takes a picture.
+// it: a swapchain is images like any others here, each with memory a presented picture is copied to by the card. A window is
+// told where that is, and nothing is copied for it here. What a window is, is the program's: whatever shows a picture.
 module;
 #include <vulkan/vulkan_core.h>
 export module luban.mvulkan.windows;
@@ -10,16 +10,30 @@ export import luban.mvulkan.call;
 
 export namespace luban::mvulkan {
 
+// Where a picture lies: rows from the top, four bytes a pixel, blue first; the fourth has no meaning. The memory is a file with
+// no name, which a window gives to the program that shows it: openhal's displays and opensal's surfaces take it as it is.
+struct Picture {
+    std::uint64_t              memory { 0 };    // its number, which no other memory of this program has
+    std::uintptr_t             file { 0 };      // openkal's, and the driver's: a window that needs it for longer gives it on
+    std::uint64_t              bytes { 0 };     // how long that file is
+    std::uint64_t              offset { 0 };    // where in it the first row begins
+    std::uint32_t              stride { 0 };    // from a row to the next
+    VkExtent2D                 size {};
+    std::span<const std::byte> pixels;          // the same rows, as this program has them
+};
+
 // Whatever shows pictures: a window of the system, a display given over a connection, a file.
 class Window {
 public:
     virtual ~Window() = default;
     // How large it is now. A swapchain of another size is out of date.
     virtual VkExtent2D size() = 0;
-    // Takes a picture: rows from the top without gaps, four bytes a pixel, blue first; the fourth has no meaning. The next
-    // is given when this returns, from the same thread, one of the driver's: a window that shows no more than so many in a
-    // second waits here.
-    virtual void show(std::span<const std::byte> pixels, VkExtent2D size) = 0;
+    // Shows a picture, and says whether it did. The next is given when this returns, from the same thread, one of the driver's:
+    // a window that shows no more than so many in a second waits here. Nobody writes to a picture that is shown until a later
+    // one of the same swapchain is; one that is not shown is the program's again.
+    virtual bool show(const Picture& picture) = 0;
+    // No picture lies in this memory any more. From any thread.
+    virtual void forget(std::uint64_t memory) { static_cast<void>(memory); }
 };
 
 // A window's surface, which vkDestroySurfaceKHR ends before the window goes.
@@ -45,6 +59,8 @@ namespace luban::mvulkan {
 namespace {
 
 constexpr std::uint32_t kMostPictures = 16;
+// One is seen while another is drawn; where nobody sees them one will do.
+constexpr std::uint32_t least_pictures(const Window* window) { return window ? 2 : 1; }
 constexpr std::uint32_t kAnySize      = 0xffffffff;    // a surface without a window has the size its swapchain has
 constexpr VkSurfaceFormatKHR kFormats[]{{VK_FORMAT_B8G8R8A8_UNORM, VK_COLOR_SPACE_SRGB_NONLINEAR_KHR}, {VK_FORMAT_B8G8R8A8_SRGB, VK_COLOR_SPACE_SRGB_NONLINEAR_KHR}};
 constexpr VkImageSubresourceLayers kWhole{VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
@@ -69,18 +85,16 @@ struct Surface {
     }
 };
 
-struct Picture {
-    enum class Is { free, the_programs, on_its_way };
+struct Drawn {
     VkImage         image {};
     VkDeviceMemory  memory {};
     VkBuffer        copy {};
     VkDeviceMemory  copied {};
-    void*           pixels { nullptr };
+    Picture         shown;
     VkFence         done {};
     VkCommandPool   pool {};        // of the family it was presented by last
     std::uint32_t   family { VK_QUEUE_FAMILY_IGNORED };
     VkCommandBuffer copies {};
-    Is              is { Is::free };
 };
 
 struct Swapchain {
@@ -94,7 +108,7 @@ struct Swapchain {
     VkDevice                    device;
     Surface&                    surface;
     VkExtent2D                  extent {};
-    std::vector<Picture>        pictures;
+    std::vector<Drawn>          pictures;
     std::mutex                  mutex;
     std::condition_variable_any changed;
     std::deque<std::uint32_t>   free, on_their_way;    // each in the order they came
@@ -105,7 +119,10 @@ struct Swapchain {
 Surface&   of(VkSurfaceKHR h) { return *reinterpret_cast<Surface*>(bits_of(h)); }
 Swapchain& of(VkSwapchainKHR h) { return *reinterpret_cast<Swapchain*>(bits_of(h)); }
 
-VkResult memory_for(VkDevice device, const VkMemoryRequirements& needs, VkMemoryPropertyFlags has, VkMemoryPropertyFlags better, VkDeviceMemory& into) {
+// `to_be_shown`: of a type the host sees, with its file.
+VkResult memory_for(VkDevice device, const VkMemoryRequirements& needs, bool to_be_shown, VkDeviceMemory& into) {
+    const VkMemoryPropertyFlags has    = to_be_shown ? VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT : 0;
+    const VkMemoryPropertyFlags better = to_be_shown ? VK_MEMORY_PROPERTY_HOST_CACHED_BIT : VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
     const auto& types = mvulkan::of(device).card->memory;
     std::optional<std::uint32_t> chosen;
     for (std::uint32_t i = 0; i < types.memoryTypeCount; ++i) {
@@ -119,7 +136,10 @@ VkResult memory_for(VkDevice device, const VkMemoryRequirements& needs, VkMemory
     }
     if (!chosen) return VK_ERROR_OUT_OF_DEVICE_MEMORY;
     const VkMemoryAllocateInfo info{.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, .allocationSize = needs.size, .memoryTypeIndex = *chosen};
-    return run(command::vkAllocateMemory{.device = device, .pAllocateInfo = &info, .pMemory = &into});
+    command::vkAllocateMemory  c{.device = device, .pAllocateInfo = &info, .pMemory = &into};
+    if (to_be_shown) carry_to_be_shown(c);
+    else carry(c);
+    return c.ret;
 }
 
 // ── a swapchain ─────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -133,7 +153,7 @@ VkResult Swapchain::begin(const VkSwapchainCreateInfoKHR& info) {
                                   .sharingMode = info.imageSharingMode, .queueFamilyIndexCount = info.queueFamilyIndexCount, .pQueueFamilyIndices = info.pQueueFamilyIndices};
     const VkBufferCreateInfo buffer{.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO, .size = VkDeviceSize{4} * extent.width * extent.height, .usage = VK_BUFFER_USAGE_TRANSFER_DST_BIT};
     const VkFenceCreateInfo  fence{.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO};
-    pictures.resize(info.minImageCount);
+    pictures.resize(std::max(info.minImageCount, least_pictures(surface.window)));
     VkResult r = VK_SUCCESS;
     const auto well = [&](VkResult now) { return (r = now) == VK_SUCCESS; };
     for (std::uint32_t i = 0; i < pictures.size(); ++i) {
@@ -141,13 +161,16 @@ VkResult Swapchain::begin(const VkSwapchainCreateInfoKHR& info) {
         VkMemoryRequirements needs{};
         if (!well(run(command::vkCreateImage{.device = device, .pCreateInfo = &image, .pImage = &p.image}))) return r;
         run(command::vkGetImageMemoryRequirements{.device = device, .image = p.image, .pMemoryRequirements = &needs});
-        if (!well(memory_for(device, needs, 0, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, p.memory))) return r;
+        if (!well(memory_for(device, needs, false, p.memory))) return r;
         if (!well(run(command::vkBindImageMemory{.device = device, .image = p.image, .memory = p.memory}))) return r;
         if (!well(run(command::vkCreateBuffer{.device = device, .pCreateInfo = &buffer, .pBuffer = &p.copy}))) return r;
         run(command::vkGetBufferMemoryRequirements{.device = device, .buffer = p.copy, .pMemoryRequirements = &needs});
-        if (!well(memory_for(device, needs, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, VK_MEMORY_PROPERTY_HOST_CACHED_BIT, p.copied))) return r;
+        if (!well(memory_for(device, needs, true, p.copied))) return r;
         if (!well(run(command::vkBindBufferMemory{.device = device, .buffer = p.copy, .memory = p.copied}))) return r;
-        if (!well(map(device, p.copied, 0, VK_WHOLE_SIZE, 0, &p.pixels))) return r;
+        mvulkan::of(device).memories.with(bits_of(p.copied), [&](const Memory* m) {
+            p.shown = {.memory = next_number(), .file = m->shared->file(), .bytes = m->shared->bytes().size(), .stride = 4 * extent.width, .size = extent,
+                       .pixels = std::span<const std::byte>(m->shared->bytes()).first(std::size_t{4} * extent.width * extent.height)};
+        });
         if (!well(run(command::vkCreateFence{.device = device, .pCreateInfo = &fence, .pFence = &p.done}))) return r;
         free.push_back(i);
     }
@@ -163,6 +186,7 @@ Swapchain::~Swapchain() {
         shows.join();
     }
     for (const auto& p : pictures) {
+        if (surface.window && p.shown.memory) surface.window->forget(p.shown.memory);
         if (p.pool) run(command::vkDestroyCommandPool{.device = device, .commandPool = p.pool});
         if (p.done) run(command::vkDestroyFence{.device = device, .fence = p.done});
         if (p.copy) run(command::vkDestroyBuffer{.device = device, .buffer = p.copy});
@@ -183,7 +207,6 @@ VkResult Swapchain::acquire(std::uint64_t timeout, VkSemaphore semaphore, VkFenc
         if (lost) return VK_ERROR_DEVICE_LOST;
         index = free.front();
         free.pop_front();
-        pictures[index].is = Picture::Is::the_programs;
     }
     // Nothing is read of the picture any more: whoever waits for it need not wait.
     auto&              d = mvulkan::of(device);
@@ -217,13 +240,13 @@ VkResult Swapchain::present(VkQueue queue, std::uint32_t index, std::span<const 
                               .pWaitDstStageMask = all.data(), .commandBufferCount = 1, .pCommandBuffers = &p.copies};
     if ((r = run(command::vkQueueSubmit{.queue = queue, .submitCount = 1, .pSubmits = &submit, .fence = p.done})) != VK_SUCCESS) return r;
     const std::lock_guard lock(mutex);
-    p.is = Picture::Is::on_its_way;
     on_their_way.push_back(index);
     changed.notify_all();
     return lost ? VK_ERROR_DEVICE_LOST : surface.fits(extent) ? VK_SUCCESS : VK_ERROR_OUT_OF_DATE_KHR;
 }
 
 void Swapchain::show(std::stop_token ends) {
+    std::optional<std::uint32_t> seen;    // not drawn into until a later one is
     for (;;) {
         std::uint32_t index = 0;
         {
@@ -235,11 +258,10 @@ void Swapchain::show(std::stop_token ends) {
         auto&      p    = pictures[index];
         const bool well = run(command::vkWaitForFences{.device = device, .fenceCount = 1, .pFences = &p.done, .waitAll = VK_TRUE, .timeout = UINT64_MAX}) == VK_SUCCESS;
         if (well) run(command::vkResetFences{.device = device, .fenceCount = 1, .pFences = &p.done});
-        if (well && surface.window) surface.window->show({static_cast<const std::byte*>(p.pixels), std::size_t{4} * extent.width * extent.height}, extent);
+        const auto over = well && surface.window && surface.window->show(p.shown) ? std::exchange(seen, index) : index;
         const std::lock_guard lock(mutex);
         lost |= !well;
-        p.is = Picture::Is::free;
-        free.push_back(index);
+        if (over) free.push_back(*over);
         changed.notify_all();
     }
 }
@@ -278,7 +300,7 @@ VKAPI_ATTR VkResult VKAPI_CALL capabilities(VkPhysicalDevice card, VkSurfaceKHR 
     const auto  most   = mvulkan::of(card).properties.limits.maxImageDimension2D;
     auto* const window = of(surface).window;
     const auto  now    = window ? window->size() : VkExtent2D{kAnySize, kAnySize};
-    *into = {.minImageCount = 1, .maxImageCount = kMostPictures, .currentExtent = now, .minImageExtent = window ? now : VkExtent2D{1, 1},
+    *into = {.minImageCount = least_pictures(window), .maxImageCount = kMostPictures, .currentExtent = now, .minImageExtent = window ? now : VkExtent2D{1, 1},
              .maxImageExtent = window ? now : VkExtent2D{most, most}, .maxImageArrayLayers = 1, .supportedTransforms = VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR,
              .currentTransform = VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR, .supportedCompositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR, .supportedUsageFlags = usages(card)};
     return VK_SUCCESS;
