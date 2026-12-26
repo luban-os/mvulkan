@@ -303,7 +303,7 @@ VKAPI_ATTR VkResult VKAPI_CALL capabilities(VkPhysicalDevice card, VkSurfaceKHR 
     const auto  most   = mvulkan::of(card).properties.limits.maxImageDimension2D;
     auto* const window = of(surface).window;
     const auto  now    = window ? window->size() : VkExtent2D{kAnySize, kAnySize};
-    const auto  opaque = !window || window->opaque() ? VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR : VK_COMPOSITE_ALPHA_PRE_MULTIPLIED_BIT_KHR;
+    const VkCompositeAlphaFlagsKHR opaque = !window || window->opaque() ? VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR : VK_COMPOSITE_ALPHA_PRE_MULTIPLIED_BIT_KHR;
     *into = {.minImageCount = least_pictures(window), .maxImageCount = kMostPictures, .currentExtent = now, .minImageExtent = window ? now : VkExtent2D{1, 1},
              .maxImageExtent = window ? now : VkExtent2D{most, most}, .maxImageArrayLayers = 1, .supportedTransforms = VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR,
              .currentTransform = VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR, .supportedCompositeAlpha = opaque, .supportedUsageFlags = usages(card)};
