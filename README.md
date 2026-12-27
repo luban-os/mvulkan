@@ -38,7 +38,7 @@ instead to whoever gives cards there, as luban does for a run.
 ## Build and test
 
 ```bash
-xlings install                          # the tools of .xlings.json
+xlings install                          # the tools of xlings.toml
 mcpp test --workspace                   # OPENHAL_GPU names a provider for what needs a card
 ```
 
