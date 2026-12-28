@@ -11,6 +11,7 @@ root=$PWD; work=$(native "${RUNNER_TEMP:-$PWD/target}")/card; mkdir -p "$work"
 
 git init -q "$work/ohal"; cd "$work/ohal"
 git fetch -q --depth 1 https://github.com/luban-os/ohal.git "$ohal"; git checkout -q FETCH_HEAD
+rm -f xlings.toml    # it names tools for those who work there, and xlings would want them installed there as well
 bash tools/ci/card.sh > "$work/said" || { cat "$work/said"; exit 1; }
 VK_DRIVER_FILES=$(sed -n 's/^VK_DRIVER_FILES=//p' "$work/said" | tail -1); export VK_DRIVER_FILES
 mcpp build -p modules/gpu --release
