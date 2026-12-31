@@ -8,7 +8,7 @@ OPENHAL_GPU=<path of openhal-gpu> mcpp run
 ```
 
 ```
-NVIDIA GeForce RTX 4080 (DiscreteGpu), NVIDIA, Vulkan 1.4
+<the device's name> (DiscreteGpu), <its vendor>, Vulkan 1.4
   heap 0 of 16376 MiB: { DeviceLocal }
   heap 1 of 48027 MiB: { HostVisible | HostCoherent }
 ```
