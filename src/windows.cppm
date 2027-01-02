@@ -126,7 +126,7 @@ Swapchain& of(VkSwapchainKHR h) { return *reinterpret_cast<Swapchain*>(bits_of(h
 VkResult memory_for(VkDevice device, const VkMemoryRequirements& needs, bool to_be_shown, VkDeviceMemory& into) {
     const VkMemoryPropertyFlags has    = to_be_shown ? VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT : 0;
     const VkMemoryPropertyFlags better = to_be_shown ? VK_MEMORY_PROPERTY_HOST_CACHED_BIT : VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
-    const auto& types = mvulkan::of(device).card->memory;
+    const auto& types = memory_of(*mvulkan::of(device).card);
     std::optional<std::uint32_t> chosen;
     for (std::uint32_t i = 0; i < types.memoryTypeCount; ++i) {
         const auto flags = types.memoryTypes[i].propertyFlags;

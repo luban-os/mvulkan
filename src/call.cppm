@@ -86,6 +86,15 @@ void wait(C& c) {
     session.give_waiting(std::move(ring));
 }
 
+// A card's memory, asked for when it is first looked at: before a program has a device the provider has to make one to answer.
+inline const VkPhysicalDeviceMemoryProperties& memory_of(Card& card) {
+    std::call_once(card.asked, [&] {
+        command::vkGetPhysicalDeviceMemoryProperties asked{.physicalDevice = reinterpret_cast<VkPhysicalDevice>(&card), .pMemoryProperties = &card.memory};
+        ask(asked, *card.session->ring);
+    });
+    return card.memory;
+}
+
 // ── chains ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 // The struct of a type in a chain, or nothing.

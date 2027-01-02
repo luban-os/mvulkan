@@ -21,7 +21,7 @@ program calls is written down here, and carried out where the card's own driver 
 | ring | shared memory one side writes commands to and the other reads, in their order |
 | reply | what a command answers, written to shared memory its caller named |
 | number | how both sides name an object; it is chosen here, and is its handle |
-| session | the program's provider with its rings, from the first instance until the program ends or the provider is gone |
+| session | the program's provider with its rings, from the first instance, or from `prepare`, until the program ends or the provider is gone |
 
 ## Parts
 

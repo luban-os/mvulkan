@@ -34,7 +34,7 @@ namespace {
 
 void allocate(command::vkAllocateMemory& c, bool to_be_shown) {
     auto&       device = of(c.device);
-    const auto& types  = device.card->memory;
+    const auto& types  = memory_of(*device.card);
     auto        info   = *c.pAllocateInfo;
     const auto  flags  = info.memoryTypeIndex < types.memoryTypeCount ? types.memoryTypes[info.memoryTypeIndex].propertyFlags : 0;
     *c.pMemory         = handle_of<VkDeviceMemory>(next_number());

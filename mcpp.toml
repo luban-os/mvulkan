@@ -30,7 +30,7 @@ discover = ["tests/**/*.cpp", "!tests/support/**", "!tests/scenes/**"]
 [dependencies]
 luban.venus = { path = "modules/venus" }
 compat.vulkan-headers = "1.4.357.0"
-openlifa.openhal  = "0.8.0"
+openlifa.openhal = "0.8.1"
 mcpplibs.openkal  = ">=0.27.1, <0.28.0"
 mcpplibs.os       = "0.4.27"
 
