@@ -42,6 +42,11 @@ UTest Scenes__ATriangleIsTheOneTheDriverDraws{"Scenes.ATriangleIsTheOneTheDriver
     same(made, "triangle");
 }};
 
+UTest Scenes__AProgramMayBeginBeforeItsInstance{"Scenes.AProgramMayBeginBeforeItsInstance", tag{"gpu"}, clause{"DRIVER-SAME"}, [] {
+    mvulkan::prepare(), mvulkan::prepare();    // said twice it begins once, and an instance made meanwhile waits for it
+    same(scenes::triangle(&mvulkan::get_instance_proc_addr, 1, true), "triangle");
+}};
+
 UTest Scenes__AThousandDrawsAreCarriedOutInTheirOrder{"Scenes.AThousandDrawsAreCarriedOutInTheirOrder", tag{"gpu"}, clause{"DRIVER-SAME"}, [] {
     same(scenes::triangle(&mvulkan::get_instance_proc_addr, 1000, true), "triangles");
 }};

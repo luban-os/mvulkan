@@ -130,8 +130,6 @@ void carry(command::vkCreateInstance& c) {
         command::vkGetPhysicalDeviceProperties about{.physicalDevice = h, .pProperties = &card->properties};
         ask(about, *made->session->ring);
         within(card->properties);
-        command::vkGetPhysicalDeviceMemoryProperties memory{.physicalDevice = h, .pMemoryProperties = &card->memory};
-        ask(memory, *made->session->ring);
         std::uint32_t                                 n = 0;
         command::vkEnumerateDeviceExtensionProperties extensions{.physicalDevice = h, .pPropertyCount = &n};
         ask(extensions, *made->session->ring);
@@ -187,7 +185,7 @@ void carry(command::vkGetPhysicalDeviceProperties2& c) {
     plainly(c);
     within(c.pProperties->properties);
 }
-void carry(command::vkGetPhysicalDeviceMemoryProperties& c) { *c.pMemoryProperties = of(c.physicalDevice).memory; }
+void carry(command::vkGetPhysicalDeviceMemoryProperties& c) { *c.pMemoryProperties = memory_of(of(c.physicalDevice)); }
 
 void carry(command::vkGetPhysicalDeviceFeatures2& c) {
     plainly(c);

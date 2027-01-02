@@ -26,7 +26,7 @@ auto instance = vk::createInstanceUnique({}, nullptr, of);      // from here on 
 | `luban.venus` (`modules/venus`) | Vulkan's commands as bytes, made from Khronos' registry; both ends use it |
 
 The provider is `openhal-gpu` of [ohal](https://github.com/luban-os/ohal), a program built for its system. The first instance
-starts it: the one `OPENHAL_GPU` names, or the one beside the program or on `PATH`. `OPENHAL_GPU=local:<path>` connects
+starts it, or `prepare` before: the one `OPENHAL_GPU` names, or the one beside the program or on `PATH`. `OPENHAL_GPU=local:<path>` connects
 instead to whoever gives cards there, as luban does for a run.
 
 ## What it is not

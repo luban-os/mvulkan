@@ -44,6 +44,7 @@ struct Device;
 struct Card : Object {
     Instance*                          instance { nullptr };
     VkPhysicalDeviceProperties         properties {};
+    std::once_flag                     asked;         // of the memory: `memory_of` (call)
     VkPhysicalDeviceMemoryProperties   memory {};
     std::vector<VkExtensionProperties> extensions;    // of the provider's and this driver's
 };

@@ -18,6 +18,10 @@ VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL get_device_proc_addr(VkDevice device, c
 std::expected<void, std::string> use(std::uintptr_t connection);
 std::expected<void, std::string> use(std::string_view name);
 
+// Begins what the first instance waits for most, the provider and its loading of the card's driver, while the program does
+// something else: for a program that knows at its start that it will draw. To be called once it is said which provider, if at all.
+void prepare();
+
 // Why there is no provider, or why it has gone; empty where there is one.
 std::string trouble();
 
@@ -120,6 +124,8 @@ VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL get_device_proc_addr(VkDevice device, c
 
 std::expected<void, std::string> use(std::uintptr_t connection) { return Session::use(Provider::at(connection)); }
 std::expected<void, std::string> use(std::string_view name) { return Session::use(Provider::at(name)); }
+
+void prepare() { static const std::jthread once{[] { static_cast<void>(Session::current()); }}; }
 
 std::string trouble() {
     const auto session = Session::current();
